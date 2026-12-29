@@ -10,9 +10,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="心意交换" />
+<meta name="apple-mobile-web-app-title" content="心意盲盒" />
 <meta name="description" content="朋友间礼物互抽：不抽自己、情侣不互抽，手机即可使用。" />
-<title>心意交换 · 为彼此准备一份惊喜</title>
+<title>心意盲盒 · 为彼此准备一份惊喜</title>
 <style>
   :root{
     --red:#b3261e; --red-d:#8c1d18; --gold:#e0a526; --cream:#fff8f0;
@@ -47,10 +47,15 @@
     box-shadow:var(--shadow);padding:16px;margin:12px 0}
   .card h2{margin:0 0 4px;font-size:17px}
   .card .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .card-head h2{margin:0}
   .row{display:flex;gap:8px}
   input[type=text]{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;
     padding:13px 14px;font-size:16px;background:#fffdf9;color:var(--ink);outline:none}
   input[type=text]:focus{border-color:var(--gold)}
+  textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;
+    font-size:15px;font-family:inherit;background:#fffdf9;color:var(--ink);outline:none;resize:vertical;line-height:1.7}
+  textarea:focus{border-color:var(--gold)}
   button{font-family:inherit;border:none;border-radius:12px;font-size:16px;cursor:pointer;
     padding:13px 18px;transition:transform .06s ease,opacity .2s}
   button:active{transform:scale(.97)}
@@ -73,6 +78,8 @@
   .couple .unpair{background:none;color:var(--muted);font-size:14px;padding:4px 8px}
   .hint{font-size:13px;color:var(--muted);margin-top:10px}
   .hint.warn{color:var(--bad)}
+  .import-toggle{margin-top:10px}
+  .import-box{margin-top:6px;border-top:1px dashed var(--line);padding-top:10px}
   .summary{display:flex;gap:10px;margin:6px 0 14px}
   .summary .stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;
     padding:12px;text-align:center}
@@ -103,12 +110,13 @@
   .toast.show{opacity:1}
   footer{ text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 4px}
   .linkbtn{background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:6px}
+  .linkbtn.danger{color:var(--bad)}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">🎁</div>
-  <h1>心意交换</h1>
+  <h1>心意盲盒</h1>
   <p>为彼此，准备一份惊喜</p>
 </header>
 
@@ -122,7 +130,10 @@
   <!-- 步骤 1：成员 -->
   <section class="panel" id="panel-1">
     <div class="card">
-      <h2>添加参与成员</h2>
+      <div class="card-head">
+        <h2>添加参与成员</h2>
+        <button class="linkbtn danger" id="clearBtn" style="display:none">清空名单</button>
+      </div>
       <p class="sub">输入名字添加朋友，至少 2 人即可开始。</p>
       <div class="row">
         <input type="text" id="nameInput" placeholder="输入名字，如：小明" maxlength="12" autocomplete="off" />
@@ -131,6 +142,16 @@
       <div class="chips" id="memberChips"></div>
       <div class="empty" id="memberEmpty">还没有成员，先添加几位朋友吧</div>
       <div class="hint" id="memberCount"></div>
+      <div class="import-toggle">
+        <button class="linkbtn" id="importToggleBtn">📋 批量导入名单（粘贴）</button>
+      </div>
+      <div class="import-box" id="importBox" style="display:none">
+        <p class="sub" style="margin:0 0 8px">把名单粘进来，一行一个名字，也可用逗号 / 顿号 / 空格分隔，自动去重。</p>
+        <textarea id="importText" rows="5" placeholder="小明&#10;小红&#10;小刚&#10;小丽"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn-add" id="importBtn" style="flex:1">导入名单</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -169,7 +190,7 @@
     </div>
   </section>
 
-  <footer>心意交换 · 数据仅保存在本机浏览器</footer>
+  <footer>心意盲盒 · 数据仅保存在本机浏览器</footer>
 </div>
 
 <div class="bar">
@@ -253,6 +274,36 @@
     state.pairs=null; state.revealed={};
     save(); renderMembers();
   }
+  function clearMembers(){
+    if(!state.people.length) return;
+    if(!confirm('清空已添加的 '+state.people.length+' 位成员？')) return;
+    state.people=[]; state.couples=[]; state.pairs=null; state.revealed={};
+    couplePick=null; save(); renderMembers(); toast('名单已清空');
+  }
+  function toggleImport(){
+    var box=$('importBox'); var show=box.style.display==='none';
+    box.style.display=show?'block':'none';
+    $('importToggleBtn').textContent=show?'📋 收起批量导入':'📋 批量导入名单（粘贴）';
+    if(show) $('importText').focus();
+  }
+  function importNames(){
+    var raw=$('importText').value;
+    var parts=raw.split(/[\s,，、;；]+/);
+    var added=0, skipped=0;
+    var existing={}; state.people.forEach(function(p){ existing[p.name]=true; });
+    parts.forEach(function(s){
+      var name=s.trim();
+      if(!name) return;
+      if(name.length>12) name=name.slice(0,12);
+      if(existing[name]){ skipped++; return; }
+      existing[name]=true;
+      state.people.push({id:newId(), name:name});
+      added++;
+    });
+    if(added){ state.pairs=null; state.revealed={}; save(); renderMembers(); }
+    $('importText').value='';
+    toast(added? ('已导入 '+added+' 人'+(skipped?'，跳过 '+skipped+' 个重复':'')) : (skipped?'没有新名字（'+skipped+' 个重复）':'没有识别到名字'));
+  }
   function renderMembers(){
     var box=$('memberChips'); box.innerHTML='';
     state.people.forEach(function(p){
@@ -264,6 +315,7 @@
     });
     $('memberEmpty').style.display = state.people.length? 'none':'block';
     $('memberCount').textContent = state.people.length? ('已添加 '+state.people.length+' 人'+(state.people.length<2?'（至少 2 人才能互抽）':'')) : '';
+    $('clearBtn').style.display = state.people.length? 'inline-block':'none';
     $('nextBtn').disabled = state.people.length<2;
   }
 
@@ -374,6 +426,9 @@
   // ---------- 事件绑定 ----------
   $('addBtn').addEventListener('click',addMember);
   $('nameInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); addMember(); } });
+  $('clearBtn').addEventListener('click',clearMembers);
+  $('importToggleBtn').addEventListener('click',toggleImport);
+  $('importBtn').addEventListener('click',importNames);
   $('drawBtn').addEventListener('click',draw);
   $('backBtn').addEventListener('click',function(){ if(state.step>1) goStep(state.step-1); });
   $('nextBtn').addEventListener('click',function(){
