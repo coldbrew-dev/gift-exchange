@@ -112,6 +112,11 @@
   .import-toggle { margin-top: 12px; }
   .import-box { margin-top: 10px; }
   .import-box .row { margin-top: 10px; }
+  .ocr-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .ocr-row input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 15px; background: var(--surface-2); color: var(--ink); font-family: inherit; outline: none; }
+  .ocr-row input:focus { border-color: var(--accent); }
+  .ocr-row .x { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; border: none; background: var(--line); color: var(--muted); cursor: pointer; font-size: 15px; }
+  .ocr-preview { display: none; max-width: 100%; border-radius: 12px; margin-top: 10px; border: 1.5px solid var(--line); }
   .btn { border: none; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 700; cursor: pointer; background: var(--accent); color: var(--accent-ink); transition: transform .06s ease, opacity .2s; font-family: inherit; }
   .btn:active { transform: scale(.97); }
   .btn.ghost { background: transparent; color: var(--head-ink); border: 1.5px solid var(--head-muted); }
@@ -176,7 +181,7 @@
 <div class="wrap">
   <header>
     <h1 class="brand">心意盲盒</h1>
-    <p class="tagline">不抽自己 · 情侣不互抽 · 每人送一份收一份</p>
+    <p class="tagline">一份心意，一次惊喜</p>
     <div class="themes" id="themes" role="group" aria-label="选择节日主题">
       <button class="theme-chip" data-t="daily"><span class="swatch" style="background:linear-gradient(135deg,#ffe2c8,#c22a4a)"></span>日常</button>
       <button class="theme-chip" data-t="christmas"><span class="swatch" style="background:linear-gradient(135deg,#16402e,#c0392b)"></span>圣诞</button>
@@ -213,6 +218,26 @@
           <button class="btn block" id="importBtn">导入这些名字</button>
         </div>
       </div>
+      <button class="linkbtn import-toggle" id="ocrToggleBtn">从微信截图识别</button>
+      <div class="import-box" id="ocrBox" style="display:none">
+        <label class="field">上传微信群成员列表截图，在本机识别昵称（截图不上传）。昵称可能含表情或中英混排，识别后请核对再添加。</label>
+        <input type="file" id="ocrFile" accept="image/*" style="display:none" />
+        <div class="row">
+          <button class="btn ghost block" id="ocrPickBtn">选择微信截图</button>
+        </div>
+        <img id="ocrPreview" class="ocr-preview" alt="截图预览" />
+        <div class="row" style="margin-top:10px">
+          <button class="btn block" id="ocrRunBtn" disabled>开始识别</button>
+        </div>
+        <div class="hint" id="ocrStatus"></div>
+        <div id="ocrResult" style="display:none">
+          <label class="field" style="margin-top:12px">识别结果（可修改或删除，确认后添加）：</label>
+          <div id="ocrNames"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn block" id="ocrAddBtn">添加这些名字</button>
+          </div>
+        </div>
+      </div>
       <div class="chips" id="memberChips"></div>
       <div class="empty" id="memberEmpty">还没有成员，先添加几位吧。</div>
       <div class="hint" id="memberCount"></div>
@@ -226,7 +251,7 @@
   <section class="panel" id="panel2">
     <div class="card">
       <h2>标记情侣（可选）</h2>
-      <p class="desc">点选两个人组成一对情侣；情侣之间不会互相抽到。没有情侣可直接开奖。</p>
+      <p class="desc">点选两个人组成一对情侣（可选），没有情侣可直接开奖。</p>
       <div class="people" id="couplePeople"></div>
       <div class="hint" id="coupleHint">先点一位，再点另一位，即组成情侣。</div>
       <div class="couple-list" id="coupleList"></div>
@@ -254,7 +279,6 @@
       <h2>抽取结果</h2>
       <p class="desc">点自己的名字卡片，查看你要送礼物给谁。结果保密，建议各自私下查看。</p>
       <div class="pairs" id="pairs"></div>
-      <div class="privacy">已保证：没有人抽到自己，情侣没有互抽，每人恰好送出 / 收到一份。</div>
       <div class="result-actions">
         <button class="btn ghost" id="hideAll">全部盖住</button>
         <button class="btn ghost" id="redraw">重新开奖</button>
@@ -468,7 +492,7 @@
       save(); updateDrawState(); return;
     }
     state.pairs = res.pairs; state.revealed = {}; save();
-    msg.innerHTML = '<div class="alert ok">开奖成功，约束全部满足。点「下一步：看结果」。</div>';
+    msg.innerHTML = '<div class="alert ok">开奖成功！点「下一步：看结果」。</div>';
     updateDrawState();
     burst(window.innerWidth / 2, window.innerHeight * 0.32, 30);
   }
@@ -494,6 +518,105 @@
     });
   }
 
+  /* ---------- 截图识别（本机 OCR） ---------- */
+  var ocrImage = null;
+  var ocrBusy = false;
+  function ocrStatus(t) { $("ocrStatus").textContent = t || ""; }
+  function loadTesseract() {
+    return new Promise(function (res, rej) {
+      if (window.Tesseract) return res();
+      var s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      s.onload = function () { res(); };
+      s.onerror = function () { rej(new Error("识别引擎加载失败，请检查网络后重试")); };
+      document.head.appendChild(s);
+    });
+  }
+  function preprocessOcr(dataUrl) {
+    return new Promise(function (res) {
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(3, Math.max(1.5, 1500 / Math.max(img.width, img.height)));
+        var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+        var c = document.createElement("canvas"); c.width = w; c.height = h;
+        var ctx = c.getContext("2d");
+        try { ctx.filter = "grayscale(1) contrast(1.25) brightness(1.05)"; } catch (e) {}
+        ctx.drawImage(img, 0, 0, w, h);
+        res(c.toDataURL("image/png"));
+      };
+      img.onerror = function () { res(dataUrl); };
+      img.src = dataUrl;
+    });
+  }
+  var OCR_STOP = { "群成员":1,"成员":1,"搜索":1,"添加":1,"删除":1,"邀请":1,"二维码":1,"群聊名称":1,"备注":1,"置顶":1,"消息免打扰":1,"投诉":1,"清空":1,"聊天记录":1,"查找":1,"群公告":1,"群主":1,"管理员":1,"返回":1,"更多":1,"微信":1,"通讯录":1,"发现":1,"我":1 };
+  function parseOcrNames(text) {
+    var seen = {}, out = [];
+    String(text).split(/\n+/).forEach(function (line) {
+      line.split(/\s{2,}/).forEach(function (seg) {
+        var name = seg.replace(/[^\u4e00-\u9fa5A-Za-z0-9_·\-]/g, "").trim();
+        if (!name) return;
+        if (name.length > 12) name = name.slice(0, 12);
+        if (OCR_STOP[name]) return;
+        if (!/[\u4e00-\u9fa5A-Za-z]/.test(name)) return;
+        if (seen[name]) return; seen[name] = 1; out.push(name);
+      });
+    });
+    return out;
+  }
+  function renderOcrNames(names) {
+    var box = $("ocrNames"); box.innerHTML = "";
+    if (!names.length) { box.innerHTML = '<div class="empty">没识别到名字，换张更清晰的截图试试。</div>'; }
+    names.forEach(function (n) {
+      var row = document.createElement("div"); row.className = "ocr-row";
+      var inp = document.createElement("input"); inp.type = "text"; inp.value = n; inp.maxLength = 12;
+      var x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "删除");
+      x.onclick = function () { row.remove(); };
+      row.appendChild(inp); row.appendChild(x); box.appendChild(row);
+    });
+    $("ocrResult").style.display = "block";
+  }
+  function runOcr() {
+    if (ocrBusy || !ocrImage) return;
+    ocrBusy = true; $("ocrRunBtn").disabled = true; $("ocrResult").style.display = "none";
+    ocrStatus("正在加载识别引擎…");
+    loadTesseract().then(function () {
+      ocrStatus("加载中文模型（首次较慢）…");
+      return window.Tesseract.createWorker("chi_sim+eng", 1, {
+        logger: function (m) {
+          if (m.status === "recognizing text") ocrStatus("识别中 " + Math.round((m.progress || 0) * 100) + "%");
+          else if (m.status === "loading language traineddata") ocrStatus("加载中文模型…");
+        }
+      });
+    }).then(function (worker) {
+      return preprocessOcr(ocrImage).then(function (img) {
+        return worker.recognize(img).then(function (ret) { return worker.terminate().then(function () { return ret; }); });
+      });
+    }).then(function (ret) {
+      var names = parseOcrNames(ret.data.text);
+      renderOcrNames(names);
+      ocrStatus(names.length ? ("识别到 " + names.length + " 个候选名字，请核对后添加。") : "");
+    }).catch(function (e) {
+      ocrStatus("识别失败：" + (e && e.message ? e.message : "请重试"));
+    }).then(function () { ocrBusy = false; $("ocrRunBtn").disabled = !ocrImage; });
+  }
+  function addOcrNames() {
+    var inputs = document.querySelectorAll("#ocrNames input");
+    var existing = {}; state.people.forEach(function (p) { existing[p.name] = true; });
+    var added = 0, skipped = 0;
+    inputs.forEach(function (inp) {
+      var name = inp.value.trim(); if (!name) return;
+      if (name.length > 12) name = name.slice(0, 12);
+      if (existing[name]) { skipped++; return; }
+      existing[name] = true;
+      state.people.push({ id: "p" + Date.now() + "_ocr" + added + "_" + Math.floor(Math.random() * 10000), name: name });
+      added++;
+    });
+    if (!added) { toast(skipped ? "这些名字都已在名单里" : "没有可添加的名字"); return; }
+    state.pairs = null; state.revealed = {}; save(); renderMembers();
+    $("ocrResult").style.display = "none"; $("ocrNames").innerHTML = ""; ocrStatus("");
+    toast("已添加 " + added + " 人" + (skipped ? "，跳过 " + skipped + " 个重复" : ""));
+  }
+
   /* ---------- 事件 ---------- */
   $("addBtn").onclick = addPerson;
   $("nameInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addPerson(); } });
@@ -510,6 +633,25 @@
     if (show) $("importText").focus();
   };
   $("importBtn").onclick = importNames;
+  $("ocrToggleBtn").onclick = function () {
+    var box = $("ocrBox"); var show = box.style.display === "none";
+    box.style.display = show ? "block" : "none";
+    $("ocrToggleBtn").textContent = show ? "收起截图识别" : "从微信截图识别";
+  };
+  $("ocrPickBtn").onclick = function () { $("ocrFile").click(); };
+  $("ocrFile").onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      ocrImage = reader.result;
+      var pv = $("ocrPreview"); pv.src = ocrImage; pv.style.display = "block";
+      $("ocrRunBtn").disabled = false; $("ocrResult").style.display = "none"; ocrStatus("");
+    };
+    reader.readAsDataURL(f);
+    this.value = "";
+  };
+  $("ocrRunBtn").onclick = runOcr;
+  $("ocrAddBtn").onclick = addOcrNames;
   $("toStep2").onclick = function () { goStep(2); };
   $("backTo1").onclick = function () { goStep(1); renderMembers(); };
   $("drawBtn").onclick = doDraw;
