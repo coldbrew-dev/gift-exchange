@@ -1,454 +1,542 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="daily">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#b3261e" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#fff1e0" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="心意盲盒" />
-<meta name="description" content="朋友间礼物互抽：不抽自己、情侣不互抽，手机即可使用。" />
-<title>心意盲盒 · 为彼此准备一份惊喜</title>
+<meta name="description" content="礼物互抽小应用：不抽自己、情侣不互抽，每人送一份收一份。支持日常/圣诞/元旦/春节主题。" />
+<title>心意盲盒 · 礼物互抽</title>
 <style>
-  :root{
-    --red:#b3261e; --red-d:#8c1d18; --gold:#e0a526; --cream:#fff8f0;
-    --ink:#2b2118; --muted:#8a7a6a; --line:#efe2d2; --card:#ffffff;
-    --ok:#1e7d46; --bad:#b3261e; --shadow:0 6px 20px rgba(120,60,20,.10);
-    --safe-b:env(safe-area-inset-bottom,0px);
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  :root {
+    --bg1:#fff1e0; --bg2:#ffe2c8; --surface:#fffaf3; --surface-2:#fff3e2;
+    --ink:#33261c; --muted:#97826f; --line:#f0ddc8;
+    --accent:#c22a4a; --accent-ink:#fff; --accent-2:#e0a43c;
+    --head-ink:#33261c; --head-muted:#97826f;
+    --font-display:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    --shadow:0 8px 24px rgba(120,70,30,.10);
+    --font-body:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --font-serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --radius:16px;
   }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
-  body{
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    background:linear-gradient(180deg,#fff3e6 0%,var(--cream) 40%);
-    color:var(--ink); min-height:100vh; line-height:1.5;
-    padding-bottom:calc(84px + var(--safe-b));
+  html[data-theme="christmas"] {
+    --bg1:#0d2b20; --bg2:#16402e; --surface:#fbf6ec; --surface-2:#f3ecdb;
+    --ink:#20301f; --muted:#6f7d6a; --line:#e7dcc6;
+    --accent:#c0392b; --accent-ink:#fff; --accent-2:#d9a441;
+    --head-ink:#f4efe2; --head-muted:#bcd0bd;
+    --font-display:var(--font-serif); --shadow:0 10px 28px rgba(0,0,0,.30);
   }
-  .wrap{max-width:520px;margin:0 auto;padding:0 16px}
-  header{padding:calc(18px + env(safe-area-inset-top,0px)) 16px 10px;text-align:center}
-  header .logo{font-size:34px}
-  header h1{margin:2px 0 0;font-size:22px;letter-spacing:1px}
-  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
-  .steps{display:flex;gap:8px;justify-content:center;margin:14px 0 6px}
-  .steps .dot{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
-  .steps .dot b{width:22px;height:22px;border-radius:50%;background:#e9dcc9;color:#fff;
-    display:inline-flex;align-items:center;justify-content:center;font-size:13px}
-  .steps .dot.on{color:var(--red);font-weight:600}
-  .steps .dot.on b{background:var(--red)}
-  .steps .dot.done b{background:var(--gold)}
-  .panel{display:none;animation:fade .25s ease}
-  .panel.show{display:block}
-  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
-    box-shadow:var(--shadow);padding:16px;margin:12px 0}
-  .card h2{margin:0 0 4px;font-size:17px}
-  .card .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
-  .card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .card-head h2{margin:0}
-  .row{display:flex;gap:8px}
-  input[type=text]{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;
-    padding:13px 14px;font-size:16px;background:#fffdf9;color:var(--ink);outline:none}
-  input[type=text]:focus{border-color:var(--gold)}
-  textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;
-    font-size:15px;font-family:inherit;background:#fffdf9;color:var(--ink);outline:none;resize:vertical;line-height:1.7}
-  textarea:focus{border-color:var(--gold)}
-  button{font-family:inherit;border:none;border-radius:12px;font-size:16px;cursor:pointer;
-    padding:13px 18px;transition:transform .06s ease,opacity .2s}
-  button:active{transform:scale(.97)}
-  .btn-primary{background:var(--red);color:#fff;font-weight:600}
-  .btn-primary:disabled{background:#d8c7b6;cursor:not-allowed}
-  .btn-ghost{background:#f4ead9;color:var(--ink)}
-  .btn-add{background:var(--gold);color:#fff;font-weight:600;white-space:nowrap}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-  .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);
-    border-radius:999px;padding:8px 12px;font-size:15px;user-select:none}
-  .chip .x{color:var(--muted);font-size:15px;padding:0 2px}
-  .chip.sel{border-color:var(--red);background:#fdeceb;color:var(--red);font-weight:600}
-  .chip.incouple{border-color:var(--gold);background:#fdf6e7}
-  .chip .heart{color:var(--red)}
-  .empty{color:var(--muted);font-size:14px;text-align:center;padding:14px 0}
-  .couple-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
-  .couple{display:flex;align-items:center;justify-content:space-between;background:#fdf6e7;
-    border:1px solid #f0e0bd;border-radius:12px;padding:10px 12px;font-size:15px}
-  .couple .names{display:flex;align-items:center;gap:6px}
-  .couple .unpair{background:none;color:var(--muted);font-size:14px;padding:4px 8px}
-  .hint{font-size:13px;color:var(--muted);margin-top:10px}
-  .hint.warn{color:var(--bad)}
-  .import-toggle{margin-top:10px}
-  .import-box{margin-top:6px;border-top:1px dashed var(--line);padding-top:10px}
-  .summary{display:flex;gap:10px;margin:6px 0 14px}
-  .summary .stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;
-    padding:12px;text-align:center}
-  .summary .stat b{display:block;font-size:24px;color:var(--red)}
-  .summary .stat span{font-size:12px;color:var(--muted)}
-  .result-msg{border-radius:12px;padding:14px;font-size:15px;margin-top:12px}
-  .result-msg.bad{background:#fdeceb;color:var(--bad);border:1px solid #f3c6c2}
-  .result-msg.good{background:#eaf6ee;color:var(--ok);border:1px solid #bfe3cb}
-  .reveal-grid{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-  .rcard{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:16px;
-    display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .rcard .who{font-size:17px;font-weight:600}
-  .rcard .tap{color:var(--muted);font-size:13px}
-  .rcard.open{border-color:var(--gold);background:#fffaf0;flex-direction:column;align-items:stretch}
-  .rcard .gift{font-size:15px;color:var(--muted)}
-  .rcard .target{font-size:22px;font-weight:700;color:var(--red);margin:6px 0 2px;text-align:center}
-  .rcard .cover{align-self:center;background:#f4ead9;color:var(--ink);padding:9px 22px;margin-top:8px}
-  .rcard.viewed .who::after{content:" ✓";color:var(--ok);font-size:14px}
-  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,248,240,.96);
-    backdrop-filter:blur(8px);border-top:1px solid var(--line);
-    padding:12px 16px calc(12px + var(--safe-b));z-index:20}
-  .bar .inner{max-width:520px;margin:0 auto;display:flex;gap:10px}
-  .bar button{flex:1}
-  .bar .btn-ghost{flex:0 0 auto}
-  .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);
-    background:rgba(43,33,24,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;
-    opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;max-width:86%;text-align:center}
-  .toast.show{opacity:1}
-  footer{ text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 4px}
-  .linkbtn{background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:6px}
-  .linkbtn.danger{color:var(--bad)}
+  html[data-theme="newyear"] {
+    --bg1:#101a33; --bg2:#22345e; --surface:#fdf8ee; --surface-2:#f6efdd;
+    --ink:#232838; --muted:#767d92; --line:#e8dfca;
+    --accent:#d64550; --accent-ink:#fff; --accent-2:#e3b74e;
+    --head-ink:#f3ecd9; --head-muted:#b9c2da;
+    --font-display:var(--font-serif); --shadow:0 10px 28px rgba(0,0,0,.32);
+  }
+  html[data-theme="spring"] {
+    --bg1:#7c1414; --bg2:#a52222; --surface:#fff6ea; --surface-2:#fdeedd;
+    --ink:#3c1c12; --muted:#9a7a63; --line:#f0dcc4;
+    --accent:#b3261e; --accent-ink:#fff; --accent-2:#e6b422;
+    --head-ink:#ffe9c2; --head-muted:#f3c9a0;
+    --font-display:var(--font-serif); --shadow:0 10px 28px rgba(60,10,10,.32);
+  }
+  body {
+    font-family: var(--font-body); color: var(--ink); line-height: 1.55;
+    background: linear-gradient(165deg, var(--bg1), var(--bg2)) fixed;
+    min-height: 100vh; transition: background .4s ease;
+    padding: 0 0 48px;
+  }
+  /* 氛围层 */
+  .ambient { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  .flake { position: absolute; top: 0; background: #fff; border-radius: 50%; animation: fall linear infinite; }
+  @keyframes fall { 0% { transform: translate3d(0,-12vh,0); } 100% { transform: translate3d(var(--drift,0),112vh,0); } }
+  .confetti { position: absolute; top: 0; border-radius: 2px; opacity: .85; animation: confetti-fall linear infinite; }
+  @keyframes confetti-fall { 0% { transform: translate3d(0,-14vh,0) rotate(0); } 100% { transform: translate3d(var(--drift,0),114vh,0) rotate(var(--spin,360deg)); } }
+  .spark { position: absolute; bottom: -10px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); animation: spark-rise linear infinite; }
+  @keyframes spark-rise { 0% { transform: translateY(0) scale(.5); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-105vh) scale(1); opacity: 0; } }
+  .lantern { position: absolute; top: -4px; width: 44px; height: 54px; transform-origin: top center; animation: swing 4.5s ease-in-out infinite; }
+  .lantern.left { left: 7%; } .lantern.right { right: 7%; animation-delay: -2.2s; }
+  .lantern .string { position: absolute; top: 0; left: 50%; width: 2px; height: 12px; background: var(--accent-2); transform: translateX(-50%); }
+  .lantern .body { position: absolute; top: 12px; left: 0; width: 44px; height: 38px; border-radius: 50% / 46%; background: radial-gradient(circle at 50% 38%, #ff6a4d, #c0392b 70%); box-shadow: 0 0 16px rgba(255,120,60,.55), inset 0 -4px 8px rgba(0,0,0,.2); }
+  .lantern .body::before, .lantern .body::after { content: ""; position: absolute; left: 50%; transform: translateX(-50%); width: 20px; height: 5px; background: var(--accent-2); border-radius: 2px; }
+  .lantern .body::before { top: -3px; } .lantern .body::after { bottom: -3px; }
+  .lantern .tassel { position: absolute; top: 52px; left: 50%; width: 2px; height: 12px; background: var(--accent-2); transform: translateX(-50%); }
+  @keyframes swing { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+  .burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+  .burst-p { position: fixed; width: 9px; height: 9px; border-radius: 2px; transition: transform .75s cubic-bezier(.2,.7,.3,1), opacity .75s ease; }
+
+  .wrap { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 24px 18px 0; }
+  header { text-align: center; margin-bottom: 16px; }
+  .brand { font-family: var(--font-display); font-size: 32px; font-weight: 800; letter-spacing: 2px; margin: 4px 0 2px; color: var(--head-ink); }
+  .tagline { color: var(--head-muted); font-size: 13px; margin: 0; }
+  /* 主题切换 */
+  .themes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+  .theme-chip { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid transparent; background: rgba(255,255,255,.14); color: var(--head-ink); border-radius: 999px; padding: 5px 12px 5px 7px; font-size: 13px; cursor: pointer; font-family: inherit; backdrop-filter: blur(4px); }
+  html[data-theme="daily"] .theme-chip { background: rgba(255,255,255,.6); }
+  .theme-chip .swatch { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .theme-chip.active { border-color: var(--accent-2); background: rgba(255,255,255,.26); font-weight: 700; }
+  html[data-theme="daily"] .theme-chip.active { background: #fff; }
+
+  .steps { display: flex; justify-content: center; gap: 6px; margin: 14px 0 18px; }
+  .step { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--head-muted); }
+  .step .dot { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.22); color: var(--head-ink); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  html[data-theme="daily"] .step .dot { background: #ecd9c2; }
+  .step.active { color: var(--head-ink); font-weight: 700; }
+  .step.active .dot { background: var(--accent-2); color: #2b2118; }
+  .step.done .dot { background: var(--accent); color: var(--accent-ink); }
+  .step .bar { width: 16px; height: 2px; background: rgba(255,255,255,.25); }
+  html[data-theme="daily"] .step .bar { background: #ecd9c2; }
+
+  .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px; }
+  .card h2 { font-size: 17px; margin: 0 0 4px; font-weight: 700; }
+  .card .desc { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .card-head h2 { margin: 0; }
+  .linkbtn { border: none; background: transparent; color: var(--accent); font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: 8px; font-family: inherit; }
+  .linkbtn.danger { color: var(--muted); }
+  label.field { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .row { display: flex; gap: 10px; }
+  input[type=text] { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 16px; background: var(--surface-2); color: var(--ink); outline: none; font-family: inherit; }
+  input[type=text]:focus { border-color: var(--accent); background: var(--surface); }
+  textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 15px; background: var(--surface-2); color: var(--ink); outline: none; font-family: inherit; resize: vertical; min-height: 96px; line-height: 1.6; }
+  textarea:focus { border-color: var(--accent); background: var(--surface); }
+  .import-toggle { margin-top: 12px; }
+  .import-box { margin-top: 10px; }
+  .import-box .row { margin-top: 10px; }
+  .btn { border: none; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 700; cursor: pointer; background: var(--accent); color: var(--accent-ink); transition: transform .06s ease, opacity .2s; font-family: inherit; }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background: transparent; color: var(--head-ink); border: 1.5px solid var(--head-muted); }
+  .btn.block { display: block; width: 100%; }
+  .btn.gold { background: var(--accent-2); color: #2b2118; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 8px 7px 14px; font-size: 14px; }
+  .chip .x { width: 20px; height: 20px; border-radius: 50%; border: none; background: var(--line); color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1; }
+  .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 10px 0; }
+
+  .people { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .person { border: 2px solid var(--line); background: var(--surface-2); border-radius: 14px; padding: 10px 16px; font-size: 15px; cursor: pointer; user-select: none; transition: all .15s; color: var(--ink); }
+  .person.sel { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px rgba(194,42,74,.14); font-weight: 700; }
+  .person.couple { border-color: var(--accent-2); }
+  .person .heart { color: var(--accent); margin-left: 4px; }
+  .couple-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .couple-item { display: flex; align-items: center; justify-content: space-between; background: var(--surface-2); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .couple-item .names { font-weight: 600; }
+  .couple-item .names .heart { color: var(--accent); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+  .draw-box { text-align: center; padding: 6px 0 2px; }
+  .draw-box .big { font-family: var(--font-display); font-size: 21px; font-weight: 800; margin: 4px 0 12px; }
+  .stats { display: flex; justify-content: center; gap: 18px; margin: 6px 0 16px; }
+  .stat { background: var(--surface-2); border-radius: 12px; padding: 10px 16px; min-width: 84px; }
+  .stat b { display: block; font-size: 22px; color: var(--accent); }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .alert { border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 12px; text-align: left; }
+  .alert.err { background: rgba(194,42,74,.10); color: var(--accent); border: 1px solid rgba(194,42,74,.28); }
+  .alert.ok { background: rgba(30,125,70,.10); color: #1e7d46; border: 1px solid rgba(30,125,70,.25); }
+
+  .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+  .pair { position: relative; border-radius: 16px; min-height: 104px; padding: 14px; cursor: pointer; overflow: hidden; border: 2px solid var(--line); background: var(--surface-2); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; transition: all .2s; }
+  .pair .who { font-size: 15px; font-weight: 700; }
+  .pair .tap { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .pair .gift { font-size: 26px; margin-bottom: 4px; }
+  .pair.revealed { background: var(--surface); border-color: var(--accent); cursor: default; }
+  .pair.revealed .arrow { color: var(--muted); font-size: 12px; margin: 4px 0; }
+  .pair.revealed .to { font-family: var(--font-display); font-size: 21px; font-weight: 800; color: var(--accent); }
+  .pair .lock { position: absolute; top: 8px; right: 10px; font-size: 12px; color: var(--muted); }
+  .result-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .result-actions .btn { flex: 1; }
+  .privacy { font-size: 12px; color: var(--muted); text-align: center; margin-top: 12px; }
+
+  .nav { display: flex; gap: 10px; margin-top: 6px; }
+  .nav .btn { flex: 1; }
+  .panel { display: none; }
+  .panel.show { display: block; }
+  footer { text-align: center; color: var(--head-muted); font-size: 12px; margin-top: 24px; }
+  .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px); background: #2b2118; color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 99; max-width: 86%; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 360px) { .pairs { grid-template-columns: 1fr; } .brand { font-size: 28px; } }
+  @media (prefers-reduced-motion: reduce) { .flake,.confetti,.spark,.lantern { animation: none !important; } .burst-p { transition: none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">🎁</div>
-  <h1>心意盲盒</h1>
-  <p>为彼此，准备一份惊喜</p>
-</header>
-
+<div class="ambient" id="ambient" aria-hidden="true"></div>
+<div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
 <div class="wrap">
+  <header>
+    <h1 class="brand">心意盲盒</h1>
+    <p class="tagline">不抽自己 · 情侣不互抽 · 每人送一份收一份</p>
+    <div class="themes" id="themes" role="group" aria-label="选择节日主题">
+      <button class="theme-chip" data-t="daily"><span class="swatch" style="background:linear-gradient(135deg,#ffe2c8,#c22a4a)"></span>日常</button>
+      <button class="theme-chip" data-t="christmas"><span class="swatch" style="background:linear-gradient(135deg,#16402e,#c0392b)"></span>圣诞</button>
+      <button class="theme-chip" data-t="newyear"><span class="swatch" style="background:linear-gradient(135deg,#22345e,#e3b74e)"></span>元旦</button>
+      <button class="theme-chip" data-t="spring"><span class="swatch" style="background:linear-gradient(135deg,#a52222,#e6b422)"></span>春节</button>
+    </div>
+  </header>
+
   <div class="steps" id="steps">
-    <div class="dot" data-step="1"><b>1</b>成员</div>
-    <div class="dot" data-step="2"><b>2</b>情侣·开奖</div>
-    <div class="dot" data-step="3"><b>3</b>看结果</div>
+    <div class="step" data-step="1"><span class="dot">1</span>成员</div>
+    <div class="step"><span class="bar"></span></div>
+    <div class="step" data-step="2"><span class="dot">2</span>情侣·开奖</div>
+    <div class="step"><span class="bar"></span></div>
+    <div class="step" data-step="3"><span class="dot">3</span>看结果</div>
   </div>
 
   <!-- 步骤 1：成员 -->
-  <section class="panel" id="panel-1">
+  <section class="panel" id="panel1">
     <div class="card">
       <div class="card-head">
         <h2>添加参与成员</h2>
         <button class="linkbtn danger" id="clearBtn" style="display:none">清空名单</button>
       </div>
-      <p class="sub">输入名字添加朋友，至少 2 人即可开始。</p>
+      <p class="desc">输入名字后点「添加」。至少 2 人才能开奖；人越多越好玩。</p>
       <div class="row">
         <input type="text" id="nameInput" placeholder="输入名字，如：小明" maxlength="12" autocomplete="off" />
-        <button class="btn-add" id="addBtn">添加</button>
+        <button class="btn" id="addBtn">添加</button>
       </div>
-      <div class="chips" id="memberChips"></div>
-      <div class="empty" id="memberEmpty">还没有成员，先添加几位朋友吧</div>
-      <div class="hint" id="memberCount"></div>
-      <div class="import-toggle">
-        <button class="linkbtn" id="importToggleBtn">📋 批量导入名单（粘贴）</button>
-      </div>
+      <button class="linkbtn import-toggle" id="importToggleBtn">批量导入名单</button>
       <div class="import-box" id="importBox" style="display:none">
-        <p class="sub" style="margin:0 0 8px">把名单粘进来，一行一个名字，也可用逗号 / 顿号 / 空格分隔，自动去重。</p>
-        <textarea id="importText" rows="5" placeholder="小明&#10;小红&#10;小刚&#10;小丽"></textarea>
-        <div class="row" style="margin-top:8px">
-          <button class="btn-add" id="importBtn" style="flex:1">导入名单</button>
+        <label class="field" for="importText">把名单粘贴进来，一行一个名字（也可用逗号、顿号或空格分隔）：</label>
+        <textarea id="importText" placeholder="小明&#10;小红&#10;小刚&#10;小美"></textarea>
+        <div class="row">
+          <button class="btn block" id="importBtn">导入这些名字</button>
         </div>
       </div>
+      <div class="chips" id="memberChips"></div>
+      <div class="empty" id="memberEmpty">还没有成员，先添加几位吧。</div>
+      <div class="hint" id="memberCount"></div>
+    </div>
+    <div class="nav">
+      <button class="btn block" id="toStep2" disabled>下一步：标记情侣 / 开奖</button>
     </div>
   </section>
 
   <!-- 步骤 2：情侣 + 开奖 -->
-  <section class="panel" id="panel-2">
+  <section class="panel" id="panel2">
     <div class="card">
       <h2>标记情侣（可选）</h2>
-      <p class="sub">点选两个人组成一对情侣；情侣之间不会互相抽到。没有情侣可直接开奖。</p>
-      <div class="chips" id="coupleChips"></div>
+      <p class="desc">点选两个人组成一对情侣；情侣之间不会互相抽到。没有情侣可直接开奖。</p>
+      <div class="people" id="couplePeople"></div>
       <div class="hint" id="coupleHint">先点一位，再点另一位，即组成情侣。</div>
       <div class="couple-list" id="coupleList"></div>
     </div>
     <div class="card">
       <h2>开始开奖</h2>
-      <p class="sub">公平随机抽取，自动避开自己与情侣。</p>
-      <div class="summary">
-        <div class="stat"><b id="statPeople">0</b><span>参与人数</span></div>
-        <div class="stat"><b id="statCouples">0</b><span>情侣对数</span></div>
+      <div class="draw-box">
+        <div class="stats">
+          <div class="stat"><b id="statPeople">0</b><span>参与人数</span></div>
+          <div class="stat"><b id="statCouples">0</b><span>情侣对数</span></div>
+        </div>
+        <button class="btn block gold" id="drawBtn">开奖</button>
+        <div id="drawMsg"></div>
       </div>
-      <button class="btn-primary" id="drawBtn" style="width:100%">🎲 开奖</button>
-      <div class="result-msg" id="drawMsg" style="display:none"></div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="backTo1">上一步</button>
+      <button class="btn" id="toStep3" disabled>下一步：看结果</button>
     </div>
   </section>
 
-  <!-- 步骤 3：保密查看 -->
-  <section class="panel" id="panel-3">
+  <!-- 步骤 3：结果 -->
+  <section class="panel" id="panel3">
     <div class="card">
-      <h2>保密查看结果</h2>
-      <p class="sub">把手机依次传给每个人，<b>只点开自己的名字</b>查看要送礼物给谁，看完点「盖住」再传给下一位。</p>
-      <div class="reveal-grid" id="revealGrid"></div>
-      <div class="hint" id="revealProgress"></div>
+      <h2>抽取结果</h2>
+      <p class="desc">点自己的名字卡片，查看你要送礼物给谁。结果保密，建议各自私下查看。</p>
+      <div class="pairs" id="pairs"></div>
+      <div class="privacy">已保证：没有人抽到自己，情侣没有互抽，每人恰好送出 / 收到一份。</div>
+      <div class="result-actions">
+        <button class="btn ghost" id="hideAll">全部盖住</button>
+        <button class="btn ghost" id="redraw">重新开奖</button>
+      </div>
     </div>
-    <div style="text-align:center">
-      <button class="linkbtn" id="redrawBtn">重新开奖（换一组）</button>
-      <button class="linkbtn" id="resetBtn">清空，开始新一轮</button>
+    <div class="nav">
+      <button class="btn ghost" id="backTo2">上一步</button>
+      <button class="btn" id="restart">再来一局</button>
     </div>
   </section>
 
-  <footer>心意盲盒 · 数据仅保存在本机浏览器</footer>
+  <footer>心意盲盒 · 数据只保存在本机浏览器，不上传</footer>
 </div>
-
-<div class="bar">
-  <div class="inner">
-    <button class="btn-ghost" id="backBtn">上一步</button>
-    <button class="btn-primary" id="nextBtn">下一步</button>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
 
 <script src="./matching.js"></script>
 <script>
-(function(){
-  'use strict';
-  var LS_KEY = 'gift-exchange-v1';
+(function () {
+  "use strict";
+  var engine = window.GiftMatching;
+  var LS_KEY = "gift-exchange-state-v1";
+  var THEME_KEY = "xinyi-theme";
   var state = { people: [], couples: [], pairs: null, revealed: {}, step: 1 };
-  var couplePick = null; // 正在选的第一位 id
-  var uid = 0;
+  var coupleSel = [];
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---------- 持久化 ----------
-  function save(){
-    try{ localStorage.setItem(LS_KEY, JSON.stringify({people:state.people,couples:state.couples})); }catch(e){}
+  var $ = function (id) { return document.getElementById(id); };
+  function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+  function load() {
+    try { var raw = localStorage.getItem(LS_KEY); if (raw) { var s = JSON.parse(raw);
+      if (s && Array.isArray(s.people)) { state.people = s.people; state.couples = s.couples || []; state.pairs = s.pairs || null; state.revealed = s.revealed || {}; state.step = s.step || 1; } } } catch (e) {}
   }
-  function load(){
-    try{
-      var raw = localStorage.getItem(LS_KEY);
-      if(!raw) return;
-      var d = JSON.parse(raw);
-      if(Array.isArray(d.people)) state.people = d.people;
-      if(Array.isArray(d.couples)) state.couples = d.couples;
-    }catch(e){}
-  }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove("show"); }, 2200); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function rand(a, b) { return a + Math.random() * (b - a); }
 
-  // ---------- 工具 ----------
-  function $(id){ return document.getElementById(id); }
-  function nameOf(id){ for(var i=0;i<state.people.length;i++) if(state.people[i].id===id) return state.people[i].name; return '?'; }
-  function inCouple(id){ for(var i=0;i<state.couples.length;i++){ var c=state.couples[i]; if(c[0]===id||c[1]===id) return true; } return false; }
-  function toast(msg){
-    var t=$('toast'); t.textContent=msg; t.classList.add('show');
-    clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove('show'); },1800);
-  }
-  function newId(){ uid++; return 'p'+Date.now().toString(36)+'_'+uid; }
-
-  // ---------- 步骤导航 ----------
-  function goStep(n){
-    state.step=n;
-    for(var i=1;i<=3;i++){
-      $('panel-'+i).classList.toggle('show', i===n);
+  /* ---------- 主题与氛围 ---------- */
+  var THEME_BG = { daily: "#fff1e0", christmas: "#0d2b20", newyear: "#101a33", spring: "#7c1414" };
+  var BURST_COLORS = {
+    daily: ["#c22a4a", "#e0a43c", "#ffffff", "#ff8fa3"],
+    christmas: ["#c0392b", "#d9a441", "#ffffff", "#1f6f4a"],
+    newyear: ["#e3b74e", "#d64550", "#ffffff", "#7fb2ff"],
+    spring: ["#e6b422", "#ff6a4d", "#ffffff", "#b3261e"]
+  };
+  function currentTheme() { return document.documentElement.getAttribute("data-theme") || "daily"; }
+  function buildAmbient(theme) {
+    var amb = $("ambient"); amb.innerHTML = "";
+    if (reduceMotion) return;
+    var i, el, n;
+    if (theme === "christmas") {
+      for (i = 0; i < 26; i++) { el = document.createElement("span"); el.className = "flake";
+        var s = rand(4, 9); el.style.left = rand(0, 100) + "%"; el.style.width = s + "px"; el.style.height = s + "px";
+        el.style.opacity = rand(.4, .9).toFixed(2); el.style.animationDuration = rand(7, 15).toFixed(1) + "s";
+        el.style.animationDelay = (-rand(0, 15)).toFixed(1) + "s"; el.style.setProperty("--drift", rand(-40, 40).toFixed(0) + "px"); amb.appendChild(el); }
+    } else if (theme === "newyear") {
+      var cols = ["#e3b74e", "#d64550", "#ffffff", "#7fb2ff"];
+      for (i = 0; i < 24; i++) { el = document.createElement("span"); el.className = "confetti";
+        el.style.left = rand(0, 100) + "%"; el.style.background = cols[i % 4]; el.style.width = rand(6, 10).toFixed(0) + "px";
+        el.style.height = rand(8, 14).toFixed(0) + "px"; el.style.animationDuration = rand(8, 16).toFixed(1) + "s";
+        el.style.animationDelay = (-rand(0, 16)).toFixed(1) + "s"; el.style.setProperty("--drift", rand(-60, 60).toFixed(0) + "px");
+        el.style.setProperty("--spin", rand(180, 720).toFixed(0) + "deg"); amb.appendChild(el); }
+    } else if (theme === "spring") {
+      ["left", "right"].forEach(function (side) { var l = document.createElement("div"); l.className = "lantern " + side;
+        l.innerHTML = '<div class="string"></div><div class="body"></div><div class="tassel"></div>'; amb.appendChild(l); });
+      for (i = 0; i < 16; i++) { el = document.createElement("span"); el.className = "spark";
+        el.style.left = rand(0, 100) + "%"; el.style.animationDuration = rand(7, 13).toFixed(1) + "s";
+        el.style.animationDelay = (-rand(0, 13)).toFixed(1) + "s"; amb.appendChild(el); }
+    } else {
+      for (i = 0; i < 10; i++) { el = document.createElement("span"); el.className = "spark";
+        el.style.left = rand(0, 100) + "%"; el.style.opacity = ".6"; el.style.animationDuration = rand(9, 16).toFixed(1) + "s";
+        el.style.animationDelay = (-rand(0, 16)).toFixed(1) + "s"; amb.appendChild(el); }
     }
-    var dots=document.querySelectorAll('#steps .dot');
-    dots.forEach(function(d){
-      var s=+d.getAttribute('data-step');
-      d.classList.toggle('on', s===n);
-      d.classList.toggle('done', s<n);
+  }
+  function applyTheme(theme, persist) {
+    if (!THEME_BG[theme]) theme = "daily";
+    document.documentElement.setAttribute("data-theme", theme);
+    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute("content", THEME_BG[theme]);
+    var chips = document.querySelectorAll(".theme-chip");
+    for (var i = 0; i < chips.length; i++) chips[i].classList.toggle("active", chips[i].getAttribute("data-t") === theme);
+    buildAmbient(theme);
+    if (persist) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
+  }
+  function burst(x, y, count) {
+    if (reduceMotion) return;
+    var colors = BURST_COLORS[currentTheme()] || BURST_COLORS.daily;
+    var layer = $("burstLayer");
+    for (var i = 0; i < count; i++) {
+      var p = document.createElement("span"); p.className = "burst-p";
+      p.style.left = x + "px"; p.style.top = y + "px"; p.style.background = colors[i % colors.length];
+      var ang = rand(0, Math.PI * 2), dist = rand(46, 130);
+      p.style.setProperty("--dx", (Math.cos(ang) * dist).toFixed(0) + "px");
+      p.style.setProperty("--dy", (Math.sin(ang) * dist).toFixed(0) + "px");
+      layer.appendChild(p);
+      (function (node) { requestAnimationFrame(function () { requestAnimationFrame(function () {
+        node.style.transform = "translate(var(--dx),var(--dy)) scale(.3) rotate(" + rand(0, 360).toFixed(0) + "deg)"; node.style.opacity = "0"; }); });
+        setTimeout(function () { node.remove(); }, 820); })(p);
+    }
+  }
+
+  /* ---------- 步骤 ---------- */
+  function goStep(n) {
+    state.step = n; save();
+    for (var i = 1; i <= 3; i++) $("panel" + i).classList.toggle("show", i === n);
+    var steps = document.querySelectorAll(".step[data-step]");
+    for (var j = 0; j < steps.length; j++) { var s = +steps[j].getAttribute("data-step");
+      steps[j].classList.toggle("active", s === n); steps[j].classList.toggle("done", s < n); }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (n === 2) renderCouples();
+    if (n === 3) renderPairs();
+  }
+
+  /* ---------- 步骤1 成员 ---------- */
+  function renderMembers() {
+    var chips = $("memberChips"); chips.innerHTML = "";
+    state.people.forEach(function (p, idx) {
+      var c = document.createElement("span"); c.className = "chip";
+      c.innerHTML = esc(p.name) + ' <button class="x" aria-label="移除">×</button>';
+      c.querySelector(".x").onclick = function () { removePerson(idx); };
+      chips.appendChild(c);
     });
-    $('backBtn').style.visibility = n===1 ? 'hidden':'visible';
-    var next=$('nextBtn');
-    if(n===1){ next.textContent='下一步：标记情侣'; next.disabled=state.people.length<2; }
-    else if(n===2){ next.textContent='下一步：看结果'; next.disabled=!state.pairs; }
-    else { next.textContent='完成 🎉'; next.disabled=false; }
-    if(n===2) renderCoupleStep();
-    if(n===3) renderReveal();
-    window.scrollTo(0,0);
+    $("memberEmpty").style.display = state.people.length ? "none" : "block";
+    $("clearBtn").style.display = state.people.length ? "inline-block" : "none";
+    $("memberCount").textContent = state.people.length ? ("已添加 " + state.people.length + " 人") : "";
+    $("toStep2").disabled = state.people.length < 2;
   }
-
-  // ---------- 步骤 1：成员 ----------
-  function addMember(){
-    var inp=$('nameInput'); var name=inp.value.trim();
-    if(!name){ toast('请输入名字'); return; }
-    for(var i=0;i<state.people.length;i++){
-      if(state.people[i].name===name){ toast('「'+name+'」已经在名单里了'); inp.value=''; return; }
-    }
-    state.people.push({id:newId(), name:name});
-    inp.value=''; inp.focus();
+  function addPerson() {
+    var inp = $("nameInput"); var name = inp.value.trim();
+    if (!name) { toast("请先输入名字"); return; }
+    if (state.people.some(function (p) { return p.name === name; })) { toast("「" + name + "」已在名单里"); inp.value = ""; return; }
+    state.people.push({ id: "p" + Date.now() + Math.floor(Math.random() * 1000), name: name });
+    state.pairs = null; state.revealed = {}; inp.value = ""; inp.focus();
     save(); renderMembers();
   }
-  function removeMember(id){
-    state.people=state.people.filter(function(p){return p.id!==id;});
-    state.couples=state.couples.filter(function(c){return c[0]!==id&&c[1]!==id;});
-    state.pairs=null; state.revealed={};
-    save(); renderMembers();
-  }
-  function clearMembers(){
-    if(!state.people.length) return;
-    if(!confirm('清空已添加的 '+state.people.length+' 位成员？')) return;
-    state.people=[]; state.couples=[]; state.pairs=null; state.revealed={};
-    couplePick=null; save(); renderMembers(); toast('名单已清空');
-  }
-  function toggleImport(){
-    var box=$('importBox'); var show=box.style.display==='none';
-    box.style.display=show?'block':'none';
-    $('importToggleBtn').textContent=show?'📋 收起批量导入':'📋 批量导入名单（粘贴）';
-    if(show) $('importText').focus();
-  }
-  function importNames(){
-    var raw=$('importText').value;
-    var parts=raw.split(/[\s,，、;；]+/);
-    var added=0, skipped=0;
-    var existing={}; state.people.forEach(function(p){ existing[p.name]=true; });
-    parts.forEach(function(s){
-      var name=s.trim();
-      if(!name) return;
-      if(name.length>12) name=name.slice(0,12);
-      if(existing[name]){ skipped++; return; }
-      existing[name]=true;
-      state.people.push({id:newId(), name:name});
+  function importNames() {
+    var raw = $("importText").value;
+    var parts = raw.split(/[\s,，、;；]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!parts.length) { toast("请先粘贴名单"); return; }
+    var existing = {}; state.people.forEach(function (p) { existing[p.name] = true; });
+    var added = 0, skipped = 0;
+    parts.forEach(function (name) {
+      if (name.length > 12) name = name.slice(0, 12);
+      if (existing[name]) { skipped++; return; }
+      existing[name] = true;
+      state.people.push({ id: "p" + Date.now() + "_" + added + "_" + Math.floor(Math.random() * 10000), name: name });
       added++;
     });
-    if(added){ state.pairs=null; state.revealed={}; save(); renderMembers(); }
-    $('importText').value='';
-    toast(added? ('已导入 '+added+' 人'+(skipped?'，跳过 '+skipped+' 个重复':'')) : (skipped?'没有新名字（'+skipped+' 个重复）':'没有识别到名字'));
+    state.pairs = null; state.revealed = {};
+    save(); renderMembers();
+    $("importText").value = "";
+    toast("已导入 " + added + " 人" + (skipped ? "，跳过 " + skipped + " 个重复" : ""));
   }
-  function renderMembers(){
-    var box=$('memberChips'); box.innerHTML='';
-    state.people.forEach(function(p){
-      var c=document.createElement('span'); c.className='chip';
-      c.innerHTML='<span></span><span class="x">✕</span>';
-      c.firstChild.textContent=p.name;
-      c.querySelector('.x').addEventListener('click',function(){ removeMember(p.id); });
-      box.appendChild(c);
-    });
-    $('memberEmpty').style.display = state.people.length? 'none':'block';
-    $('memberCount').textContent = state.people.length? ('已添加 '+state.people.length+' 人'+(state.people.length<2?'（至少 2 人才能互抽）':'')) : '';
-    $('clearBtn').style.display = state.people.length? 'inline-block':'none';
-    $('nextBtn').disabled = state.people.length<2;
+  function removePerson(idx) {
+    var removed = state.people[idx]; state.people.splice(idx, 1);
+    state.couples = state.couples.filter(function (c) { return c[0] !== removed.id && c[1] !== removed.id; });
+    state.pairs = null; state.revealed = {}; coupleSel = [];
+    save(); renderMembers();
   }
 
-  // ---------- 步骤 2：情侣 ----------
-  function renderCoupleStep(){
-    var box=$('coupleChips'); box.innerHTML='';
-    state.people.forEach(function(p){
-      var c=document.createElement('span');
-      c.className='chip'+(couplePick===p.id?' sel':'')+(inCouple(p.id)?' incouple':'');
-      var label=document.createElement('span'); label.textContent=p.name;
-      c.appendChild(label);
-      if(inCouple(p.id)){ var h=document.createElement('span'); h.className='heart'; h.textContent='❤'; c.appendChild(h); }
-      c.addEventListener('click',function(){ pickCouple(p.id); });
-      box.appendChild(c);
+  /* ---------- 步骤2 情侣 ---------- */
+  function coupleOf(id) { for (var i = 0; i < state.couples.length; i++) { var c = state.couples[i]; if (c[0] === id) return c[1]; if (c[1] === id) return c[0]; } return null; }
+  function nameOf(id) { var p = state.people.filter(function (x) { return x.id === id; })[0]; return p ? p.name : "?"; }
+  function renderCouples() {
+    var box = $("couplePeople"); box.innerHTML = "";
+    state.people.forEach(function (p) {
+      var el = document.createElement("div");
+      var isCouple = !!coupleOf(p.id); var isSel = coupleSel.indexOf(p.id) >= 0;
+      el.className = "person" + (isCouple ? " couple" : "") + (isSel ? " sel" : "");
+      el.innerHTML = esc(p.name) + (isCouple ? ' <span class="heart">♥</span>' : "");
+      el.onclick = function () { onCoupleTap(p.id); };
+      box.appendChild(el);
     });
-    var list=$('coupleList'); list.innerHTML='';
-    state.couples.forEach(function(c,idx){
-      var row=document.createElement('div'); row.className='couple';
-      var names=document.createElement('div'); names.className='names';
-      names.innerHTML='<span></span> ❤ <span></span>';
-      names.children[0].textContent=nameOf(c[0]);
-      names.children[1].textContent=nameOf(c[1]);
-      var un=document.createElement('button'); un.className='unpair'; un.textContent='解除';
-      un.addEventListener('click',function(){ state.couples.splice(idx,1); state.pairs=null; save(); renderCoupleStep(); });
-      row.appendChild(names); row.appendChild(un); list.appendChild(row);
+    var list = $("coupleList"); list.innerHTML = "";
+    state.couples.forEach(function (c, i) {
+      var item = document.createElement("div"); item.className = "couple-item";
+      item.innerHTML = '<span class="names">' + esc(nameOf(c[0])) + ' <span class="heart">♥</span> ' + esc(nameOf(c[1])) + '</span><button class="btn ghost sm">解除</button>';
+      item.querySelector("button").onclick = function () { state.couples.splice(i, 1); state.pairs = null; state.revealed = {}; save(); renderCouples(); updateDrawState(); };
+      list.appendChild(item);
     });
-    $('statPeople').textContent=state.people.length;
-    $('statCouples').textContent=state.couples.length;
-    $('drawBtn').disabled = state.people.length<2;
-    $('coupleHint').textContent = couplePick? ('已选「'+nameOf(couplePick)+'」，再点另一位组成情侣（点自己取消）') : '先点一位，再点另一位，即组成情侣。';
-    $('coupleHint').className='hint';
+    $("statPeople").textContent = state.people.length;
+    $("statCouples").textContent = state.couples.length;
+    updateDrawState();
   }
-  function pickCouple(id){
-    if(couplePick===null){ 
-      if(inCouple(id)){ toast('「'+nameOf(id)+'」已在情侣中，先解除再重组'); return; }
-      couplePick=id; renderCoupleStep(); return;
+  function onCoupleTap(id) {
+    if (coupleOf(id)) { toast("「" + nameOf(id) + "」已有情侣，先解除再重选"); return; }
+    var at = coupleSel.indexOf(id);
+    if (at >= 0) { coupleSel.splice(at, 1); renderCouples(); return; }
+    coupleSel.push(id);
+    if (coupleSel.length === 2) {
+      state.couples.push([coupleSel[0], coupleSel[1]]);
+      toast("已组成情侣：" + nameOf(coupleSel[0]) + " ♥ " + nameOf(coupleSel[1]));
+      coupleSel = []; state.pairs = null; state.revealed = {}; save();
     }
-    if(couplePick===id){ couplePick=null; renderCoupleStep(); return; }
-    if(inCouple(id)){ toast('「'+nameOf(id)+'」已在情侣中，先解除再重组'); couplePick=null; renderCoupleStep(); return; }
-    state.couples.push([couplePick,id]);
-    couplePick=null; state.pairs=null; save(); renderCoupleStep();
+    renderCouples();
   }
-
-  // ---------- 开奖 ----------
-  function draw(){
-    var msg=$('drawMsg');
-    var res=window.GiftMatching.drawAssignments(state.people, state.couples);
-    if(!res.ok){
-      state.pairs=null;
-      msg.className='result-msg bad'; msg.style.display='block';
-      msg.innerHTML='⚠️ 无法开奖：<br>'+escapeHtml(res.reason)+'<br><span style="font-size:13px">请调整人数或情侣组合后再试。</span>';
-      $('nextBtn').disabled=true;
-      return;
+  function updateDrawState() {
+    var ok = state.people.length >= 2;
+    $("drawBtn").disabled = !ok;
+    $("toStep3").disabled = !state.pairs;
+    var msg = $("drawMsg");
+    if (!ok) { msg.innerHTML = '<div class="alert err">至少需要 2 名成员才能开奖。</div>'; }
+    else if (state.pairs) { msg.innerHTML = '<div class="alert ok">已开奖！点「下一步：看结果」查看分配。</div>'; }
+    else { msg.innerHTML = ""; }
+  }
+  function pairOf(id) { if (!state.pairs) return null; for (var i = 0; i < state.pairs.length; i++) if (state.pairs[i].from === id) return state.pairs[i]; return null; }
+  function doDraw() {
+    var res = engine.drawAssignments(state.people, state.couples);
+    var msg = $("drawMsg");
+    if (!res.ok) {
+      state.pairs = null;
+      msg.innerHTML = '<div class="alert err"><b>无法开奖：</b>' + esc(res.reason || "请调整人数或情侣组合后再试。") + '</div>';
+      save(); updateDrawState(); return;
     }
-    state.pairs=res.pairs; state.revealed={};
-    msg.className='result-msg good'; msg.style.display='block';
-    msg.textContent='✅ 开奖成功！已生成满足全部规则的分配，点「下一步」保密查看。';
-    $('nextBtn').disabled=false;
+    state.pairs = res.pairs; state.revealed = {}; save();
+    msg.innerHTML = '<div class="alert ok">开奖成功，约束全部满足。点「下一步：看结果」。</div>';
+    updateDrawState();
+    burst(window.innerWidth / 2, window.innerHeight * 0.32, 30);
   }
-  function escapeHtml(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
-  // ---------- 步骤 3：保密查看 ----------
-  var openId=null; // 当前翻开的那张卡（同一时刻只允许一张，避免泄露）
-  function pairOf(id){ if(!state.pairs) return null; for(var i=0;i<state.pairs.length;i++) if(state.pairs[i].from===id) return state.pairs[i]; return null; }
-  function renderReveal(){
-    var grid=$('revealGrid'); grid.innerHTML='';
-    if(!state.pairs){ grid.innerHTML='<div class="empty">还没有开奖结果，请返回上一步开奖。</div>'; return; }
-    state.people.forEach(function(p){
-      var card=document.createElement('div');
-      var isOpen = openId===p.id;
-      card.className='rcard'+(state.revealed[p.id]?' viewed':'')+(isOpen?' open':'');
-      if(isOpen){
-        var pair=pairOf(p.id);
-        var who=document.createElement('div'); who.className='who'; who.textContent=p.name;
-        var gift=document.createElement('div'); gift.className='gift'; gift.textContent='🎁 你要送礼物给';
-        var target=document.createElement('div'); target.className='target'; target.textContent=nameOf(pair.to);
-        var cover=document.createElement('button'); cover.className='cover'; cover.textContent='盖住，传给下一位';
-        cover.addEventListener('click',function(e){ e.stopPropagation(); state.revealed[p.id]=true; openId=null; renderReveal(); });
-        card.appendChild(who); card.appendChild(gift); card.appendChild(target); card.appendChild(cover);
+  /* ---------- 步骤3 结果 ---------- */
+  function renderPairs() {
+    var box = $("pairs"); box.innerHTML = "";
+    if (!state.pairs) { box.innerHTML = '<div class="empty">还没有开奖结果。</div>'; return; }
+    state.people.forEach(function (p) {
+      var pr = pairOf(p.id); var toId = pr ? pr.to : null; var revealed = !!state.revealed[p.id];
+      var card = document.createElement("div"); card.className = "pair" + (revealed ? " revealed" : "");
+      if (revealed) {
+        card.innerHTML = '<div class="who">' + esc(p.name) + '</div><div class="arrow">送给 ↓</div><div class="to">' + esc(nameOf(toId)) + '</div>';
       } else {
-        var who2=document.createElement('div'); who2.className='who'; who2.textContent=p.name;
-        var tap=document.createElement('div'); tap.className='tap'; tap.textContent='点我看结果 ›';
-        card.appendChild(who2); card.appendChild(tap);
-        card.addEventListener('click',function(){ openId=p.id; renderReveal(); });
+        card.innerHTML = '<span class="lock">保密</span><div class="gift">🎁</div><div class="who">' + esc(p.name) + '</div><div class="tap">点我看送给谁</div>';
+        card.onclick = function () {
+          var r = card.getBoundingClientRect();
+          state.revealed[p.id] = true; save(); renderPairs();
+          burst(r.left + r.width / 2, r.top + r.height / 2, 18);
+        };
       }
-      grid.appendChild(card);
+      box.appendChild(card);
     });
-    updateRevealProgress();
-  }
-  function updateRevealProgress(){
-    var total=state.people.length, seen=0;
-    state.people.forEach(function(p){ if(state.revealed[p.id]) seen++; });
-    $('revealProgress').textContent = seen>=total? '🎉 所有人都看完啦，祝交换愉快！' : ('已查看 '+seen+' / '+total+' 人');
   }
 
-  // ---------- 重置 ----------
-  function redraw(){
-    state.pairs=null; state.revealed={};
-    goStep(2); draw();
-    if(state.pairs) goStep(3);
-  }
-  function resetAll(){
-    if(!confirm('清空所有成员和结果，开始新一轮？')) return;
-    state={people:[],couples:[],pairs:null,revealed:{},step:1};
-    couplePick=null; save(); renderMembers(); goStep(1);
+  /* ---------- 事件 ---------- */
+  $("addBtn").onclick = addPerson;
+  $("nameInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addPerson(); } });
+  $("clearBtn").onclick = function () {
+    if (!state.people.length) return;
+    if (!confirm("确定清空全部 " + state.people.length + " 位成员吗？情侣与开奖结果也会一并清除。")) return;
+    state.people = []; state.couples = []; state.pairs = null; state.revealed = {}; coupleSel = [];
+    save(); renderMembers(); toast("名单已清空");
+  };
+  $("importToggleBtn").onclick = function () {
+    var box = $("importBox"); var show = box.style.display === "none";
+    box.style.display = show ? "block" : "none";
+    $("importToggleBtn").textContent = show ? "收起批量导入" : "批量导入名单";
+    if (show) $("importText").focus();
+  };
+  $("importBtn").onclick = importNames;
+  $("toStep2").onclick = function () { goStep(2); };
+  $("backTo1").onclick = function () { goStep(1); renderMembers(); };
+  $("drawBtn").onclick = doDraw;
+  $("toStep3").onclick = function () { if (state.pairs) goStep(3); };
+  $("backTo2").onclick = function () { goStep(2); };
+  $("hideAll").onclick = function () { state.revealed = {}; save(); renderPairs(); toast("已全部盖住"); };
+  $("redraw").onclick = function () { goStep(2); doDraw(); if (state.pairs) goStep(3); };
+  $("restart").onclick = function () {
+    if (!confirm("再来一局会清空当前成员和结果，确定吗？")) return;
+    state = { people: [], couples: [], pairs: null, revealed: {}, step: 1 }; coupleSel = [];
+    save(); renderMembers(); goStep(1);
+  };
+  var themeChips = document.querySelectorAll(".theme-chip");
+  for (var ti = 0; ti < themeChips.length; ti++) {
+    themeChips[ti].onclick = function () { applyTheme(this.getAttribute("data-t"), true); };
   }
 
-  // ---------- 事件绑定 ----------
-  $('addBtn').addEventListener('click',addMember);
-  $('nameInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); addMember(); } });
-  $('clearBtn').addEventListener('click',clearMembers);
-  $('importToggleBtn').addEventListener('click',toggleImport);
-  $('importBtn').addEventListener('click',importNames);
-  $('drawBtn').addEventListener('click',draw);
-  $('backBtn').addEventListener('click',function(){ if(state.step>1) goStep(state.step-1); });
-  $('nextBtn').addEventListener('click',function(){
-    if(state.step===1){ if(state.people.length>=2) goStep(2); }
-    else if(state.step===2){ if(state.pairs) goStep(3); else toast('请先点「开奖」'); }
-    else { toast('🎉 完成！可重新开奖或开始新一轮'); }
-  });
-  $('redrawBtn').addEventListener('click',redraw);
-  $('resetBtn').addEventListener('click',resetAll);
-
-  // ---------- 启动 ----------
-  load(); renderMembers(); goStep(1);
+  /* ---------- 初始化 ---------- */
+  load();
+  var savedTheme = "daily"; try { savedTheme = localStorage.getItem(THEME_KEY) || "daily"; } catch (e) {}
+  applyTheme(savedTheme, false);
+  renderMembers();
+  goStep(state.pairs ? 3 : state.step);
 })();
 </script>
 <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () {});
-    });
-  }
+if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function(){}); }); }
 </script>
 </body>
 </html>
