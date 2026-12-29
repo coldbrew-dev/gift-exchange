@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#b3261e" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="心意交换" />
+<meta name="description" content="朋友间礼物互抽：不抽自己、情侣不互抽，手机即可使用。" />
+<title>心意交换 · 为彼此准备一份惊喜</title>
+<style>
+  :root{
+    --red:#b3261e; --red-d:#8c1d18; --gold:#e0a526; --cream:#fff8f0;
+    --ink:#2b2118; --muted:#8a7a6a; --line:#efe2d2; --card:#ffffff;
+    --ok:#1e7d46; --bad:#b3261e; --shadow:0 6px 20px rgba(120,60,20,.10);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(180deg,#fff3e6 0%,var(--cream) 40%);
+    color:var(--ink); min-height:100vh; line-height:1.5;
+    padding-bottom:calc(84px + var(--safe-b));
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px}
+  header{padding:calc(18px + env(safe-area-inset-top,0px)) 16px 10px;text-align:center}
+  header .logo{font-size:34px}
+  header h1{margin:2px 0 0;font-size:22px;letter-spacing:1px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .steps{display:flex;gap:8px;justify-content:center;margin:14px 0 6px}
+  .steps .dot{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+  .steps .dot b{width:22px;height:22px;border-radius:50%;background:#e9dcc9;color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+  .steps .dot.on{color:var(--red);font-weight:600}
+  .steps .dot.on b{background:var(--red)}
+  .steps .dot.done b{background:var(--gold)}
+  .panel{display:none;animation:fade .25s ease}
+  .panel.show{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:16px;margin:12px 0}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .row{display:flex;gap:8px}
+  input[type=text]{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;
+    padding:13px 14px;font-size:16px;background:#fffdf9;color:var(--ink);outline:none}
+  input[type=text]:focus{border-color:var(--gold)}
+  button{font-family:inherit;border:none;border-radius:12px;font-size:16px;cursor:pointer;
+    padding:13px 18px;transition:transform .06s ease,opacity .2s}
+  button:active{transform:scale(.97)}
+  .btn-primary{background:var(--red);color:#fff;font-weight:600}
+  .btn-primary:disabled{background:#d8c7b6;cursor:not-allowed}
+  .btn-ghost{background:#f4ead9;color:var(--ink)}
+  .btn-add{background:var(--gold);color:#fff;font-weight:600;white-space:nowrap}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);
+    border-radius:999px;padding:8px 12px;font-size:15px;user-select:none}
+  .chip .x{color:var(--muted);font-size:15px;padding:0 2px}
+  .chip.sel{border-color:var(--red);background:#fdeceb;color:var(--red);font-weight:600}
+  .chip.incouple{border-color:var(--gold);background:#fdf6e7}
+  .chip .heart{color:var(--red)}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:14px 0}
+  .couple-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .couple{display:flex;align-items:center;justify-content:space-between;background:#fdf6e7;
+    border:1px solid #f0e0bd;border-radius:12px;padding:10px 12px;font-size:15px}
+  .couple .names{display:flex;align-items:center;gap:6px}
+  .couple .unpair{background:none;color:var(--muted);font-size:14px;padding:4px 8px}
+  .hint{font-size:13px;color:var(--muted);margin-top:10px}
+  .hint.warn{color:var(--bad)}
+  .summary{display:flex;gap:10px;margin:6px 0 14px}
+  .summary .stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:12px;text-align:center}
+  .summary .stat b{display:block;font-size:24px;color:var(--red)}
+  .summary .stat span{font-size:12px;color:var(--muted)}
+  .result-msg{border-radius:12px;padding:14px;font-size:15px;margin-top:12px}
+  .result-msg.bad{background:#fdeceb;color:var(--bad);border:1px solid #f3c6c2}
+  .result-msg.good{background:#eaf6ee;color:var(--ok);border:1px solid #bfe3cb}
+  .reveal-grid{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .rcard{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:16px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .rcard .who{font-size:17px;font-weight:600}
+  .rcard .tap{color:var(--muted);font-size:13px}
+  .rcard.open{border-color:var(--gold);background:#fffaf0;flex-direction:column;align-items:stretch}
+  .rcard .gift{font-size:15px;color:var(--muted)}
+  .rcard .target{font-size:22px;font-weight:700;color:var(--red);margin:6px 0 2px;text-align:center}
+  .rcard .cover{align-self:center;background:#f4ead9;color:var(--ink);padding:9px 22px;margin-top:8px}
+  .rcard.viewed .who::after{content:" ✓";color:var(--ok);font-size:14px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,248,240,.96);
+    backdrop-filter:blur(8px);border-top:1px solid var(--line);
+    padding:12px 16px calc(12px + var(--safe-b));z-index:20}
+  .bar .inner{max-width:520px;margin:0 auto;display:flex;gap:10px}
+  .bar button{flex:1}
+  .bar .btn-ghost{flex:0 0 auto}
+  .toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);
+    background:rgba(43,33,24,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;
+    opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;max-width:86%;text-align:center}
+  .toast.show{opacity:1}
+  footer{ text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 4px}
+  .linkbtn{background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎁</div>
+  <h1>心意交换</h1>
+  <p>为彼此，准备一份惊喜</p>
+</header>
+
+<div class="wrap">
+  <div class="steps" id="steps">
+    <div class="dot" data-step="1"><b>1</b>成员</div>
+    <div class="dot" data-step="2"><b>2</b>情侣·开奖</div>
+    <div class="dot" data-step="3"><b>3</b>看结果</div>
+  </div>
+
+  <!-- 步骤 1：成员 -->
+  <section class="panel" id="panel-1">
+    <div class="card">
+      <h2>添加参与成员</h2>
+      <p class="sub">输入名字添加朋友，至少 2 人即可开始。</p>
+      <div class="row">
+        <input type="text" id="nameInput" placeholder="输入名字，如：小明" maxlength="12" autocomplete="off" />
+        <button class="btn-add" id="addBtn">添加</button>
+      </div>
+      <div class="chips" id="memberChips"></div>
+      <div class="empty" id="memberEmpty">还没有成员，先添加几位朋友吧</div>
+      <div class="hint" id="memberCount"></div>
+    </div>
+  </section>
+
+  <!-- 步骤 2：情侣 + 开奖 -->
+  <section class="panel" id="panel-2">
+    <div class="card">
+      <h2>标记情侣（可选）</h2>
+      <p class="sub">点选两个人组成一对情侣；情侣之间不会互相抽到。没有情侣可直接开奖。</p>
+      <div class="chips" id="coupleChips"></div>
+      <div class="hint" id="coupleHint">先点一位，再点另一位，即组成情侣。</div>
+      <div class="couple-list" id="coupleList"></div>
+    </div>
+    <div class="card">
+      <h2>开始开奖</h2>
+      <p class="sub">公平随机抽取，自动避开自己与情侣。</p>
+      <div class="summary">
+        <div class="stat"><b id="statPeople">0</b><span>参与人数</span></div>
+        <div class="stat"><b id="statCouples">0</b><span>情侣对数</span></div>
+      </div>
+      <button class="btn-primary" id="drawBtn" style="width:100%">🎲 开奖</button>
+      <div class="result-msg" id="drawMsg" style="display:none"></div>
+    </div>
+  </section>
+
+  <!-- 步骤 3：保密查看 -->
+  <section class="panel" id="panel-3">
+    <div class="card">
+      <h2>保密查看结果</h2>
+      <p class="sub">把手机依次传给每个人，<b>只点开自己的名字</b>查看要送礼物给谁，看完点「盖住」再传给下一位。</p>
+      <div class="reveal-grid" id="revealGrid"></div>
+      <div class="hint" id="revealProgress"></div>
+    </div>
+    <div style="text-align:center">
+      <button class="linkbtn" id="redrawBtn">重新开奖（换一组）</button>
+      <button class="linkbtn" id="resetBtn">清空，开始新一轮</button>
+    </div>
+  </section>
+
+  <footer>心意交换 · 数据仅保存在本机浏览器</footer>
+</div>
+
+<div class="bar">
+  <div class="inner">
+    <button class="btn-ghost" id="backBtn">上一步</button>
+    <button class="btn-primary" id="nextBtn">下一步</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./matching.js"></script>
+<script>
+(function(){
+  'use strict';
+  var LS_KEY = 'gift-exchange-v1';
+  var state = { people: [], couples: [], pairs: null, revealed: {}, step: 1 };
+  var couplePick = null; // 正在选的第一位 id
+  var uid = 0;
+
+  // ---------- 持久化 ----------
+  function save(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify({people:state.people,couples:state.couples})); }catch(e){}
+  }
+  function load(){
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      if(!raw) return;
+      var d = JSON.parse(raw);
+      if(Array.isArray(d.people)) state.people = d.people;
+      if(Array.isArray(d.couples)) state.couples = d.couples;
+    }catch(e){}
+  }
+
+  // ---------- 工具 ----------
+  function $(id){ return document.getElementById(id); }
+  function nameOf(id){ for(var i=0;i<state.people.length;i++) if(state.people[i].id===id) return state.people[i].name; return '?'; }
+  function inCouple(id){ for(var i=0;i<state.couples.length;i++){ var c=state.couples[i]; if(c[0]===id||c[1]===id) return true; } return false; }
+  function toast(msg){
+    var t=$('toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove('show'); },1800);
+  }
+  function newId(){ uid++; return 'p'+Date.now().toString(36)+'_'+uid; }
+
+  // ---------- 步骤导航 ----------
+  function goStep(n){
+    state.step=n;
+    for(var i=1;i<=3;i++){
+      $('panel-'+i).classList.toggle('show', i===n);
+    }
+    var dots=document.querySelectorAll('#steps .dot');
+    dots.forEach(function(d){
+      var s=+d.getAttribute('data-step');
+      d.classList.toggle('on', s===n);
+      d.classList.toggle('done', s<n);
+    });
+    $('backBtn').style.visibility = n===1 ? 'hidden':'visible';
+    var next=$('nextBtn');
+    if(n===1){ next.textContent='下一步：标记情侣'; next.disabled=state.people.length<2; }
+    else if(n===2){ next.textContent='下一步：看结果'; next.disabled=!state.pairs; }
+    else { next.textContent='完成 🎉'; next.disabled=false; }
+    if(n===2) renderCoupleStep();
+    if(n===3) renderReveal();
+    window.scrollTo(0,0);
+  }
+
+  // ---------- 步骤 1：成员 ----------
+  function addMember(){
+    var inp=$('nameInput'); var name=inp.value.trim();
+    if(!name){ toast('请输入名字'); return; }
+    for(var i=0;i<state.people.length;i++){
+      if(state.people[i].name===name){ toast('「'+name+'」已经在名单里了'); inp.value=''; return; }
+    }
+    state.people.push({id:newId(), name:name});
+    inp.value=''; inp.focus();
+    save(); renderMembers();
+  }
+  function removeMember(id){
+    state.people=state.people.filter(function(p){return p.id!==id;});
+    state.couples=state.couples.filter(function(c){return c[0]!==id&&c[1]!==id;});
+    state.pairs=null; state.revealed={};
+    save(); renderMembers();
+  }
+  function renderMembers(){
+    var box=$('memberChips'); box.innerHTML='';
+    state.people.forEach(function(p){
+      var c=document.createElement('span'); c.className='chip';
+      c.innerHTML='<span></span><span class="x">✕</span>';
+      c.firstChild.textContent=p.name;
+      c.querySelector('.x').addEventListener('click',function(){ removeMember(p.id); });
+      box.appendChild(c);
+    });
+    $('memberEmpty').style.display = state.people.length? 'none':'block';
+    $('memberCount').textContent = state.people.length? ('已添加 '+state.people.length+' 人'+(state.people.length<2?'（至少 2 人才能互抽）':'')) : '';
+    $('nextBtn').disabled = state.people.length<2;
+  }
+
+  // ---------- 步骤 2：情侣 ----------
+  function renderCoupleStep(){
+    var box=$('coupleChips'); box.innerHTML='';
+    state.people.forEach(function(p){
+      var c=document.createElement('span');
+      c.className='chip'+(couplePick===p.id?' sel':'')+(inCouple(p.id)?' incouple':'');
+      var label=document.createElement('span'); label.textContent=p.name;
+      c.appendChild(label);
+      if(inCouple(p.id)){ var h=document.createElement('span'); h.className='heart'; h.textContent='❤'; c.appendChild(h); }
+      c.addEventListener('click',function(){ pickCouple(p.id); });
+      box.appendChild(c);
+    });
+    var list=$('coupleList'); list.innerHTML='';
+    state.couples.forEach(function(c,idx){
+      var row=document.createElement('div'); row.className='couple';
+      var names=document.createElement('div'); names.className='names';
+      names.innerHTML='<span></span> ❤ <span></span>';
+      names.children[0].textContent=nameOf(c[0]);
+      names.children[1].textContent=nameOf(c[1]);
+      var un=document.createElement('button'); un.className='unpair'; un.textContent='解除';
+      un.addEventListener('click',function(){ state.couples.splice(idx,1); state.pairs=null; save(); renderCoupleStep(); });
+      row.appendChild(names); row.appendChild(un); list.appendChild(row);
+    });
+    $('statPeople').textContent=state.people.length;
+    $('statCouples').textContent=state.couples.length;
+    $('drawBtn').disabled = state.people.length<2;
+    $('coupleHint').textContent = couplePick? ('已选「'+nameOf(couplePick)+'」，再点另一位组成情侣（点自己取消）') : '先点一位，再点另一位，即组成情侣。';
+    $('coupleHint').className='hint';
+  }
+  function pickCouple(id){
+    if(couplePick===null){ 
+      if(inCouple(id)){ toast('「'+nameOf(id)+'」已在情侣中，先解除再重组'); return; }
+      couplePick=id; renderCoupleStep(); return;
+    }
+    if(couplePick===id){ couplePick=null; renderCoupleStep(); return; }
+    if(inCouple(id)){ toast('「'+nameOf(id)+'」已在情侣中，先解除再重组'); couplePick=null; renderCoupleStep(); return; }
+    state.couples.push([couplePick,id]);
+    couplePick=null; state.pairs=null; save(); renderCoupleStep();
+  }
+
+  // ---------- 开奖 ----------
+  function draw(){
+    var msg=$('drawMsg');
+    var res=window.GiftMatching.drawAssignments(state.people, state.couples);
+    if(!res.ok){
+      state.pairs=null;
+      msg.className='result-msg bad'; msg.style.display='block';
+      msg.innerHTML='⚠️ 无法开奖：<br>'+escapeHtml(res.reason)+'<br><span style="font-size:13px">请调整人数或情侣组合后再试。</span>';
+      $('nextBtn').disabled=true;
+      return;
+    }
+    state.pairs=res.pairs; state.revealed={};
+    msg.className='result-msg good'; msg.style.display='block';
+    msg.textContent='✅ 开奖成功！已生成满足全部规则的分配，点「下一步」保密查看。';
+    $('nextBtn').disabled=false;
+  }
+  function escapeHtml(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  // ---------- 步骤 3：保密查看 ----------
+  var openId=null; // 当前翻开的那张卡（同一时刻只允许一张，避免泄露）
+  function pairOf(id){ if(!state.pairs) return null; for(var i=0;i<state.pairs.length;i++) if(state.pairs[i].from===id) return state.pairs[i]; return null; }
+  function renderReveal(){
+    var grid=$('revealGrid'); grid.innerHTML='';
+    if(!state.pairs){ grid.innerHTML='<div class="empty">还没有开奖结果，请返回上一步开奖。</div>'; return; }
+    state.people.forEach(function(p){
+      var card=document.createElement('div');
+      var isOpen = openId===p.id;
+      card.className='rcard'+(state.revealed[p.id]?' viewed':'')+(isOpen?' open':'');
+      if(isOpen){
+        var pair=pairOf(p.id);
+        var who=document.createElement('div'); who.className='who'; who.textContent=p.name;
+        var gift=document.createElement('div'); gift.className='gift'; gift.textContent='🎁 你要送礼物给';
+        var target=document.createElement('div'); target.className='target'; target.textContent=nameOf(pair.to);
+        var cover=document.createElement('button'); cover.className='cover'; cover.textContent='盖住，传给下一位';
+        cover.addEventListener('click',function(e){ e.stopPropagation(); state.revealed[p.id]=true; openId=null; renderReveal(); });
+        card.appendChild(who); card.appendChild(gift); card.appendChild(target); card.appendChild(cover);
+      } else {
+        var who2=document.createElement('div'); who2.className='who'; who2.textContent=p.name;
+        var tap=document.createElement('div'); tap.className='tap'; tap.textContent='点我看结果 ›';
+        card.appendChild(who2); card.appendChild(tap);
+        card.addEventListener('click',function(){ openId=p.id; renderReveal(); });
+      }
+      grid.appendChild(card);
+    });
+    updateRevealProgress();
+  }
+  function updateRevealProgress(){
+    var total=state.people.length, seen=0;
+    state.people.forEach(function(p){ if(state.revealed[p.id]) seen++; });
+    $('revealProgress').textContent = seen>=total? '🎉 所有人都看完啦，祝交换愉快！' : ('已查看 '+seen+' / '+total+' 人');
+  }
+
+  // ---------- 重置 ----------
+  function redraw(){
+    state.pairs=null; state.revealed={};
+    goStep(2); draw();
+    if(state.pairs) goStep(3);
+  }
+  function resetAll(){
+    if(!confirm('清空所有成员和结果，开始新一轮？')) return;
+    state={people:[],couples:[],pairs:null,revealed:{},step:1};
+    couplePick=null; save(); renderMembers(); goStep(1);
+  }
+
+  // ---------- 事件绑定 ----------
+  $('addBtn').addEventListener('click',addMember);
+  $('nameInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); addMember(); } });
+  $('drawBtn').addEventListener('click',draw);
+  $('backBtn').addEventListener('click',function(){ if(state.step>1) goStep(state.step-1); });
+  $('nextBtn').addEventListener('click',function(){
+    if(state.step===1){ if(state.people.length>=2) goStep(2); }
+    else if(state.step===2){ if(state.pairs) goStep(3); else toast('请先点「开奖」'); }
+    else { toast('🎉 完成！可重新开奖或开始新一轮'); }
+  });
+  $('redrawBtn').addEventListener('click',redraw);
+  $('resetBtn').addEventListener('click',resetAll);
+
+  // ---------- 启动 ----------
+  load(); renderMembers(); goStep(1);
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
