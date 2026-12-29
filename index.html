@@ -116,6 +116,8 @@
   .ocr-row input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 15px; background: var(--surface-2); color: var(--ink); font-family: inherit; outline: none; }
   .ocr-row input:focus { border-color: var(--accent); }
   .ocr-row .x { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; border: none; background: var(--line); color: var(--muted); cursor: pointer; font-size: 15px; }
+  .ocr-row img { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 8px; object-fit: cover; border: 1.5px solid var(--line); background: var(--surface-2); }
+  .ocr-row .trunc { flex: 0 0 auto; font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
   .ocr-preview { display: none; max-width: 100%; border-radius: 12px; margin-top: 10px; border: 1.5px solid var(--line); }
   .btn { border: none; border-radius: 12px; padding: 12px 18px; font-size: 15px; font-weight: 700; cursor: pointer; background: var(--accent); color: var(--accent-ink); transition: transform .06s ease, opacity .2s; font-family: inherit; }
   .btn:active { transform: scale(.97); }
@@ -220,7 +222,7 @@
       </div>
       <button class="linkbtn import-toggle" id="ocrToggleBtn">从微信截图识别</button>
       <div class="import-box" id="ocrBox" style="display:none">
-        <label class="field">上传微信群成员列表截图，在本机识别昵称（截图不上传）。昵称可能含表情或中英混排，识别后请核对再添加。</label>
+        <label class="field">上传微信「聊天信息 / 群成员」截图，按「头像 + 昵称」在本机逐个识别成员（截图不上传）。结果里头像与名字并列，请逐项确认；被截断或纯表情的昵称可补全。</label>
         <input type="file" id="ocrFile" accept="image/*" style="display:none" />
         <div class="row">
           <button class="btn ghost block" id="ocrPickBtn">选择微信截图</button>
@@ -231,7 +233,7 @@
         </div>
         <div class="hint" id="ocrStatus"></div>
         <div id="ocrResult" style="display:none">
-          <label class="field" style="margin-top:12px">识别结果（可修改或删除，确认后添加）：</label>
+          <label class="field" style="margin-top:12px">识别结果（头像 + 昵称，可逐项修改或删除，确认后添加）：</label>
           <div id="ocrNames"></div>
           <div class="row" style="margin-top:10px">
             <button class="btn block" id="ocrAddBtn">添加这些名字</button>
@@ -532,21 +534,92 @@
       document.head.appendChild(s);
     });
   }
-  function preprocessOcr(dataUrl) {
-    return new Promise(function (res) {
+  function loadOcrImage(dataUrl) {
+    return new Promise(function (res, rej) {
       var img = new Image();
-      img.onload = function () {
-        var scale = Math.min(3, Math.max(1.5, 1500 / Math.max(img.width, img.height)));
-        var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
-        var c = document.createElement("canvas"); c.width = w; c.height = h;
-        var ctx = c.getContext("2d");
-        try { ctx.filter = "grayscale(1) contrast(1.25) brightness(1.05)"; } catch (e) {}
-        ctx.drawImage(img, 0, 0, w, h);
-        res(c.toDataURL("image/png"));
-      };
-      img.onerror = function () { res(dataUrl); };
+      img.onload = function () { res(img); };
+      img.onerror = function () { rej(new Error("无法读取截图，请重新选择")); };
       img.src = dataUrl;
     });
+  }
+  function isDarkImage(img) {
+    var w = 64, h = Math.max(8, Math.round(64 * img.height / img.width));
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, w, h);
+    var d = ctx.getImageData(0, 0, w, h).data, sum = 0;
+    for (var i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    return sum / (d.length / 4) < 110;
+  }
+  function makeOcrCanvas(img, invert) {
+    var scale = Math.min(3, Math.max(1.5, 1600 / Math.max(img.width, img.height)));
+    var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var ctx = c.getContext("2d");
+    try { ctx.filter = "grayscale(1) contrast(1.3)" + (invert ? " invert(1)" : ""); } catch (e) {}
+    ctx.drawImage(img, 0, 0, w, h);
+    return { canvas: c, scale: scale };
+  }
+  /* 检测微信头像网格：背景近纯色、头像为近正方形实心色块，位于页面上部 */
+  function detectAvatarGrid(img) {
+    var W = 180, H = Math.max(40, Math.round(180 * img.height / img.width));
+    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, W, H);
+    var d = ctx.getImageData(0, 0, W, H).data;
+    function px(x, y) { var i = (y * W + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }
+    var rs = [], gs = [], bs = [];
+    for (var sy = 0; sy < H * 0.6; sy += 2) {
+      var a = px(1, sy), b = px(W - 2, sy);
+      rs.push(a[0], b[0]); gs.push(a[1], b[1]); bs.push(a[2], b[2]);
+    }
+    function med(arr) { arr.sort(function (u, v) { return u - v; }); return arr[arr.length >> 1]; }
+    var bgR = med(rs), bgG = med(gs), bgB = med(bs);
+    var mask = new Uint8Array(W * H);
+    for (var i = 0; i < W * H; i++) {
+      var o = i * 4;
+      var diff = Math.max(Math.abs(d[o] - bgR), Math.abs(d[o + 1] - bgG), Math.abs(d[o + 2] - bgB));
+      mask[i] = diff > 45 ? 1 : 0;
+    }
+    var seen = new Uint8Array(W * H), boxes = [];
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var idx = y * W + x;
+      if (!mask[idx] || seen[idx]) continue;
+      var stack = [idx]; seen[idx] = 1;
+      var minx = x, maxx = x, miny = y, maxy = y, count = 0;
+      while (stack.length) {
+        var cur = stack.pop(); var cx = cur % W, cy = (cur / W) | 0; count++;
+        if (cx < minx) minx = cx; if (cx > maxx) maxx = cx;
+        if (cy < miny) miny = cy; if (cy > maxy) maxy = cy;
+        var nb = [cur - 1, cur + 1, cur - W, cur + W];
+        for (var k = 0; k < 4; k++) {
+          var n = nb[k];
+          if (n < 0 || n >= W * H) continue;
+          if (k === 0 && cx === 0) continue; if (k === 1 && cx === W - 1) continue;
+          if (mask[n] && !seen[n]) { seen[n] = 1; stack.push(n); }
+        }
+      }
+      var bw = maxx - minx + 1, bh = maxy - miny + 1;
+      var aspect = bw / bh, fill = count / (bw * bh);
+      if (bw >= 8 && bw <= 45 && bh >= 8 && bh <= 45 && aspect > 0.75 && aspect < 1.35 && fill > 0.55 && maxy < H * 0.5) {
+        boxes.push({ x: minx, y: miny, w: bw, h: bh });
+      }
+    }
+    var f = img.width / W;
+    boxes = boxes.map(function (b) { return { x: b.x * f, y: b.y * f, w: b.w * f, h: b.h * f }; });
+    boxes.sort(function (u, v) { return (u.y - v.y) || (u.x - v.x); });
+    return boxes;
+  }
+  function cropAvatar(img, a) {
+    var s = 96;
+    var c = document.createElement("canvas"); c.width = s; c.height = s;
+    var ctx = c.getContext("2d");
+    ctx.drawImage(img, a.x, a.y, a.w, a.h, 0, 0, s, s);
+    return c.toDataURL("image/png");
+  }
+  function cleanOcrName(raw) {
+    var truncated = /…|\.{2,}/.test(raw);
+    var name = raw.replace(/…/g, "").replace(/\.{2,}/g, "").replace(/[^\u4e00-\u9fa5A-Za-z0-9_·.\-]/g, "").trim();
+    if (name.length > 12) { name = name.slice(0, 12); truncated = true; }
+    return { name: name, truncated: truncated };
   }
   var OCR_STOP = { "群成员":1,"成员":1,"搜索":1,"添加":1,"删除":1,"邀请":1,"二维码":1,"群聊名称":1,"备注":1,"置顶":1,"消息免打扰":1,"投诉":1,"清空":1,"聊天记录":1,"查找":1,"群公告":1,"群主":1,"管理员":1,"返回":1,"更多":1,"微信":1,"通讯录":1,"发现":1,"我":1 };
   function parseOcrNames(text) {
@@ -563,15 +636,44 @@
     });
     return out;
   }
-  function renderOcrNames(names) {
+  function collectWords(data) {
+    var words = [];
+    (data.blocks || []).forEach(function (b) {
+      (b.paragraphs || []).forEach(function (p) {
+        (p.lines || []).forEach(function (l) {
+          (l.words || []).forEach(function (w) { words.push(w); });
+        });
+      });
+    });
+    return words;
+  }
+  /* 把头像正下方、同一列的昵称词配对该头像（整行名字会被 OCR 合并成一条 line，故用 word 级 bbox） */
+  function matchAvatarName(a, words, scale) {
+    var hit = [];
+    words.forEach(function (w) {
+      if (!w.bbox || !w.text) return;
+      var x0 = w.bbox.x0 / scale, x1 = w.bbox.x1 / scale, y0 = w.bbox.y0 / scale;
+      if (y0 < a.y + a.h * 0.95 || y0 > a.y + a.h * 1.7) return;
+      var cx = (x0 + x1) / 2;
+      if (cx < a.x - a.w * 0.35 || cx > a.x + a.w * 1.35) return;
+      hit.push({ x: x0, t: w.text });
+    });
+    hit.sort(function (u, v) { return u.x - v.x; });
+    return hit.map(function (h) { return h.t; }).join("");
+  }
+  function renderOcrNames(members) {
     var box = $("ocrNames"); box.innerHTML = "";
-    if (!names.length) { box.innerHTML = '<div class="empty">没识别到名字，换张更清晰的截图试试。</div>'; }
-    names.forEach(function (n) {
+    if (!members.length) { box.innerHTML = '<div class="empty">没识别到成员，换张更清晰的全屏截图试试。</div>'; }
+    members.forEach(function (m) {
       var row = document.createElement("div"); row.className = "ocr-row";
-      var inp = document.createElement("input"); inp.type = "text"; inp.value = n; inp.maxLength = 12;
+      if (m.avatar) { var im = document.createElement("img"); im.src = m.avatar; im.alt = "头像"; row.appendChild(im); }
+      var inp = document.createElement("input"); inp.type = "text"; inp.value = m.name; inp.maxLength = 12;
+      if (!m.name) inp.placeholder = "补全昵称";
+      row.appendChild(inp);
+      if (m.truncated) { var bd = document.createElement("span"); bd.className = "trunc"; bd.textContent = "截断"; bd.title = "截图里昵称被截断，请补全"; row.appendChild(bd); }
       var x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "删除");
       x.onclick = function () { row.remove(); };
-      row.appendChild(inp); row.appendChild(x); box.appendChild(row);
+      row.appendChild(x); box.appendChild(row);
     });
     $("ocrResult").style.display = "block";
   }
@@ -579,6 +681,7 @@
     if (ocrBusy || !ocrImage) return;
     ocrBusy = true; $("ocrRunBtn").disabled = true; $("ocrResult").style.display = "none";
     ocrStatus("正在加载识别引擎…");
+    var workerRef = null;
     loadTesseract().then(function () {
       ocrStatus("加载中文模型（首次较慢）…");
       return window.Tesseract.createWorker("chi_sim+eng", 1, {
@@ -588,14 +691,32 @@
         }
       });
     }).then(function (worker) {
-      return preprocessOcr(ocrImage).then(function (img) {
-        return worker.recognize(img).then(function (ret) { return worker.terminate().then(function () { return ret; }); });
+      workerRef = worker;
+      return loadOcrImage(ocrImage).then(function (img) {
+        var dark = isDarkImage(img);
+        var pre = makeOcrCanvas(img, dark);
+        var avatars = detectAvatarGrid(img);
+        return worker.recognize(pre.canvas.toDataURL("image/png"), {}, { text: true, blocks: true }).then(function (ret) {
+          var words = collectWords(ret.data);
+          var members;
+          if (avatars.length >= 2) {
+            members = avatars.map(function (a) {
+              var raw = matchAvatarName(a, words, pre.scale);
+              var cn = cleanOcrName(raw);
+              return { name: cn.name, truncated: cn.truncated, avatar: cropAvatar(img, a) };
+            });
+          } else {
+            members = parseOcrNames(ret.data.text).map(function (n) { return { name: n, avatar: null, truncated: false }; });
+          }
+          return members;
+        });
       });
-    }).then(function (ret) {
-      var names = parseOcrNames(ret.data.text);
-      renderOcrNames(names);
-      ocrStatus(names.length ? ("识别到 " + names.length + " 个候选名字，请核对后添加。") : "");
+    }).then(function (members) {
+      if (workerRef) workerRef.terminate();
+      renderOcrNames(members);
+      ocrStatus(members.length ? ("识别到 " + members.length + " 位成员（头像 + 昵称），请逐项确认后添加。") : "");
     }).catch(function (e) {
+      if (workerRef) workerRef.terminate();
       ocrStatus("识别失败：" + (e && e.message ? e.message : "请重试"));
     }).then(function () { ocrBusy = false; $("ocrRunBtn").disabled = !ocrImage; });
   }
