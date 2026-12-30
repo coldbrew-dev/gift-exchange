@@ -1,5 +1,5 @@
 /* 心意盲盒 · 离线缓存（Service Worker） */
-var CACHE = 'xinyi-v10';
+var CACHE = 'xinyi-v11';
 var ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ var ASSETS = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './assets/bgm-newyear.mp3'
 ];
 
 self.addEventListener('install', function (e) {

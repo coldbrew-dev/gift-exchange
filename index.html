@@ -193,12 +193,28 @@
   @keyframes twinkle { 0%, 100% { opacity: .12; } 50% { opacity: .85; } }
   .person.done { opacity: .55; }
   .person .done-mark { color: var(--accent); font-weight: 700; }
-  .single-card { border: 2px solid var(--accent); background: var(--surface-2); border-radius: 18px; padding: 22px 16px; text-align: center; margin-top: 12px; }
-  .single-card .who { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 700; }
-  .single-card .who .ava { width: 34px; height: 34px; flex: 0 0 34px; }
-  .single-card .arrow { color: var(--muted); font-size: 13px; margin: 10px 0; }
-  .single-card .to { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--font-display); font-size: 26px; font-weight: 800; color: var(--accent); }
-  .single-card .to .ava { width: 56px; height: 56px; flex: 0 0 56px; }
+  .person.turn { border-color: var(--accent-2); box-shadow: 0 0 0 3px rgba(212,160,23,.25); font-weight: 700; opacity: 1; }
+  .person .ord { font-size: 11px; color: var(--muted); margin-right: 2px; }
+  .turn-line { margin-top: 10px; font-weight: 700; color: var(--accent); }
+  .single-card { perspective: 900px; margin-top: 12px; }
+  .flip-inner { position: relative; width: 100%; min-height: 250px; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
+  .single-card.flipped .flip-inner { transform: rotateY(180deg); }
+  .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 18px; border: 2px solid var(--accent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px 14px; }
+  .flip-back { background: repeating-linear-gradient(45deg, var(--surface-2) 0 12px, var(--surface) 12px 24px); font-size: 56px; }
+  .flip-front { background: var(--surface-2); transform: rotateY(180deg); }
+  .flip-front .who { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--muted); }
+  .flip-front .who .ava { width: 28px; height: 28px; flex: 0 0 28px; }
+  .flip-front .gift-ico { font-size: 38px; line-height: 1; }
+  .flip-front .to { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--font-display); font-size: 26px; font-weight: 800; color: var(--accent); }
+  .flip-front .to .ava { width: 56px; height: 56px; flex: 0 0 56px; }
+  .flip-front .cap { font-size: 13px; color: var(--muted); }
+  .flow-line { position: relative; height: 26px; margin: 2px auto; width: 2px; background: linear-gradient(var(--accent), var(--accent-2)); }
+  .flow-line .gift-dot { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 16px; background: var(--surface-2); border-radius: 50%; padding: 2px; }
+  #wxGuide { position: fixed; inset: 0; z-index: 99; background: rgba(0,0,0,.72); display: none; align-items: flex-start; justify-content: flex-end; padding: 18px; color: #fff; text-align: right; }
+  #wxGuide.show { display: flex; }
+  #wxGuide .wx-box { max-width: 260px; font-size: 17px; font-weight: 700; line-height: 1.7; }
+  #wxGuide .wx-arrow { font-size: 40px; }
+  #wxGuide .wx-sub { font-size: 13px; opacity: .8; font-weight: 400; margin-top: 6px; }
   .mode-row { gap: 8px; }
   .mode-btn.active { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
   .card .btn.ghost { color: var(--muted); border-color: var(--line); }
@@ -344,8 +360,9 @@
       </div>
       <div id="singleBox">
         <div class="people" id="singlePeople"></div>
+        <div class="hint turn-line" id="singleTurn"></div>
         <div class="row" style="margin-top:12px">
-          <button class="btn block gold" id="singleDraw" disabled>开奖</button>
+          <button class="btn block gold" id="singleDraw" disabled>抽牌</button>
           <button class="btn ghost" id="redraw2">重抽</button>
         </div>
         <div id="singleResult" style="display:none">
@@ -354,6 +371,7 @@
         </div>
         <div class="hint" id="singleHint"></div>
       </div>
+      <div id="wxGuide"><div class="wx-box"><div class="wx-arrow">⤴</div>点右上角「⋯」<br>选「在浏览器打开」<div class="wx-sub">即可唤起音乐 App · 点任意处关闭</div></div></div>
       <div id="listBox" style="display:none">
         <div class="pairs" id="pairs"></div>
         <div class="result-actions">
@@ -491,7 +509,7 @@
     if (nyeTimer) { clearInterval(nyeTimer); nyeTimer = null; }
     if (theme === "newyear") { $("nyeClock").style.display = "inline-flex"; tickNye(); nyeTimer = setInterval(tickNye, 1000); }
     else { $("nyeClock").style.display = "none"; }
-    if (bgmKind === "synth" && bgmEl && !bgmEl.paused && synthTheme !== theme) playSynth();
+    if (bgmKind === "synth" && bgmEl && !bgmEl.paused && synthTheme !== "net" && synthTheme !== theme) playSynth();
     if (persist) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
   }
   function burst(x, y, count) {
@@ -516,6 +534,7 @@
   var soundOn = true; try { soundOn = localStorage.getItem(MUSIC_KEY) !== "0"; } catch (e) {}
   var audioCtx = null, sfxGain = null;
   var bgmEl = null, bgmKind = "synth", synthUrl = null, synthTheme = null, customUrl = null;
+  var NET_BGM = "./assets/bgm-newyear.mp3", netUrl = null, netPromise = null;
   function ac() {
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     if (!audioCtx) audioCtx = new AC();
@@ -585,24 +604,42 @@
     if (!bgmEl) { bgmEl = new Audio(); bgmEl.loop = true; bgmEl.preload = "auto"; bgmEl.style.display = "none"; document.body.appendChild(bgmEl); }
     return bgmEl;
   }
-  function mediaSession(title) {
+  function mediaSession(title, artist) {
     if (!("mediaSession" in navigator)) return;
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: title, artist: "心意盲盒", album: "礼物互抽" });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: title, artist: artist || "心意盲盒", album: "礼物互抽" });
       navigator.mediaSession.setActionHandler("play", function () { bgm().play().catch(function () {}); });
       navigator.mediaSession.setActionHandler("pause", function () { bgm().pause(); });
     } catch (e) {}
   }
+  /* 默认 BGM：网络跨年曲（公有领域录音），缓存后离线可用；失败回退本地合成旋律 */
+  function loadNet() {
+    if (!netPromise) netPromise = new Promise(function (res) {
+      var fromResp = function (r) { return r.blob().then(function (b) { res(URL.createObjectURL(b)); }); };
+      var netFetch = function () { return fetch(NET_BGM).then(function (r) { if (!r.ok) throw new Error("bgm http " + r.status); return fromResp(r); }); };
+      if ("caches" in window) {
+        caches.open("xinyi-bgm").then(function (c) {
+          return c.match(NET_BGM).then(function (m) {
+            if (m) return fromResp(m);
+            return fetch(NET_BGM).then(function (r) { if (!r.ok) throw new Error("bgm http " + r.status); c.put(NET_BGM, r.clone()); return fromResp(r); });
+          });
+        }).catch(function () { res(null); });
+      } else { netFetch().catch(function () { res(null); }); }
+    });
+    return netPromise;
+  }
   function playSynth() {
-    var th = currentTheme();
-    function go(url) {
-      synthUrl = url; synthTheme = th; bgmKind = "synth";
+    function go(url, title, artist, tag) {
+      synthUrl = url; synthTheme = tag; bgmKind = "synth";
       var a = bgm(); a.src = url; a.volume = 0.9;
-      mediaSession("节日旋律");
+      mediaSession(title, artist);
       if (soundOn) a.play().catch(function () {});
     }
-    if (synthUrl && synthTheme === th) { go(synthUrl); return; }
-    renderSynth(th, function (url) { if (url) go(url); });
+    if (netUrl) { go(netUrl, "友谊地久天长 · 跨年", "U.S. Navy Band（公有领域）", "net"); return; }
+    loadNet().then(function (url) {
+      if (url) { netUrl = url; go(url, "友谊地久天长 · 跨年", "U.S. Navy Band（公有领域）", "net"); }
+      else renderSynth(currentTheme(), function (u2) { if (u2) go(u2, "节日旋律", "心意盲盒", currentTheme()); });
+    });
   }
   function startMusic() { if (bgmKind === "synth") playSynth(); }
   function stopMusic() { if (bgmKind === "synth" && bgmEl) bgmEl.pause(); }
@@ -671,11 +708,27 @@
     if (document.hidden) { if (audioCtx) audioCtx.suspend(); }
     else if (soundOn && audioCtx) audioCtx.resume();
   });
-  /* 唤起音乐 App：后台播放由 App 自己保证；scheme 失败兜底网页版 */
-  function openMusicApp(scheme, web) {
-    var t = Date.now();
-    window.location.href = scheme;
-    setTimeout(function () { if (!document.hidden && Date.now() - t < 2600) window.open(web, "_blank"); }, 1400);
+  /* 唤起音乐 App：微信内引导去浏览器；Android 用 intent（含商店/网页兜底）；iOS 优先 Universal Link */
+  function isWeixin() { return /MicroMessenger/i.test(navigator.userAgent); }
+  function openMusicApp(which) {
+    var conf = which === "netease"
+      ? { scheme: "orpheus", pkg: "com.netease.cloudmusic", universal: "https://music.163.com/m/applink", web: "https://music.163.com/" }
+      : { scheme: "qqmusic", pkg: "com.tencent.qqmusic", universal: null, web: "https://y.qq.com/" };
+    if (isWeixin()) { $("wxGuide").classList.add("show"); return; }
+    var ua = navigator.userAgent;
+    var android = /Android/i.test(ua);
+    var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    var t = Date.now(), left = false;
+    var mark = function () { left = true; };
+    document.addEventListener("visibilitychange", mark, { once: true });
+    window.addEventListener("pagehide", mark, { once: true });
+    var fallback = function () { setTimeout(function () { if (!left && !document.hidden && Date.now() - t < 3000) window.location.href = conf.web; }, 1600); };
+    if (android) {
+      window.location.href = "intent://#Intent;scheme=" + conf.scheme + ";package=" + conf.pkg + ";S.browser_fallback_url=" + encodeURIComponent(conf.web) + ";end";
+      fallback();
+    } else if (ios && conf.universal) { window.location.href = conf.universal; fallback(); }
+    else if (ios) { window.location.href = conf.scheme + "://"; fallback(); }
+    else { window.open(conf.web, "_blank"); }
   }
   /* 全屏彩带雨（开奖 / 生成海报时） */
   function confettiRain(n) {
@@ -703,7 +756,7 @@
       steps[j].classList.toggle("active", s === n); steps[j].classList.toggle("done", s < n); }
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (n === 2) renderCouples();
-    if (n !== 3) singleShown = null;
+    if (n !== 3) { singleShown = null; singlePeek = false; }
     if (n === 3) renderResult();
     if (n === 4) { renderPhotoFrame(); if (!$("posterTitle").value) $("posterTitle").value = POSTER_TITLE[currentTheme()] || POSTER_TITLE.daily; }
   }
@@ -857,7 +910,7 @@
       var pr = pairOf(p.id); var toId = pr ? pr.to : null; var revealed = !!state.revealed[p.id];
       var card = document.createElement("div"); card.className = "pair" + (revealed ? " revealed" : "");
       if (revealed) {
-        card.innerHTML = '<div class="who">' + personHtml(p) + '</div><div class="arrow">送给 ↓</div><div class="to">' + personHtml(personOf(toId)) + '</div>';
+        card.innerHTML = '<div class="who">' + personHtml(p) + '</div><div class="flow-line"><span class="gift-dot">🎁</span></div><div class="to">' + personHtml(personOf(toId)) + '</div>';
       } else {
         card.innerHTML = '<span class="lock">保密</span><div class="gift">🎁</div><div class="who">' + personHtml(p) + '</div><div class="tap">点我</div>';
         card.onclick = function () {
@@ -871,7 +924,16 @@
     });
   }
   /* ---------- 步骤3 单人开奖 ---------- */
-  var singleSel = null, singleShown = null;
+  var singleShown = null, singlePeek = false;
+  function currentTurn() {
+    for (var i = 0; i < state.people.length; i++) if (!state.single[state.people[i].id]) return state.people[i];
+    return null;
+  }
+  function giverOf(id) {
+    if (!state.pairs) return null;
+    for (var i = 0; i < state.pairs.length; i++) if (state.pairs[i].to === id) return personOf(state.pairs[i].from);
+    return null;
+  }
   function renderResult() {
     var single = state.resMode !== "list";
     $("resModeSingle").classList.toggle("active", single);
@@ -883,21 +945,44 @@
   function renderSingle() {
     var box = $("singlePeople"); box.innerHTML = "";
     var done = 0;
+    var turn = currentTurn();
     state.people.forEach(function (p) {
       var isDone = !!state.single[p.id]; if (isDone) done++;
       var el = document.createElement("div");
-      el.className = "person" + (isDone ? " done" : "") + (singleSel === p.id ? " sel" : "");
-      el.innerHTML = personHtml(p) + (isDone ? ' <span class="done-mark">✓</span>' : "");
-      el.onclick = function () { if (singleShown) return; singleSel = (singleSel === p.id ? null : p.id); renderSingle(); };
+      el.className = "person" + (isDone ? " done" : "") + (turn && turn.id === p.id && !singleShown ? " turn" : "");
+      el.innerHTML = '<span class="ord">' + (state.people.indexOf(p) + 1) + '</span>' + personHtml(p) + (isDone ? ' <span class="done-mark">✓</span>' : "");
+      el.onclick = function () {
+        if (isDone) { singleShown = p.id; singlePeek = true; renderSingle(); return; }
+        if (singleShown && !singlePeek) return;
+        singleShown = null; singlePeek = false; renderSingle();
+      };
       box.appendChild(el);
     });
-    $("singleDraw").disabled = !singleSel || !!singleShown || !state.pairs;
+    $("singleDraw").disabled = !turn || !!singleShown || !state.pairs;
     $("singleResult").style.display = singleShown ? "block" : "none";
-    $("singlePeople").style.display = singleShown ? "none" : "flex";
     $("singleDraw").parentNode.style.display = singleShown ? "none" : "flex";
+    $("singleTurn").style.display = (!singleShown && turn && state.pairs) ? "block" : "none";
+    $("singleTurn").textContent = turn ? ("轮到 " + turn.name) : "";
+    $("singleNext").textContent = singlePeek ? "返回" : "下一位";
     if (singleShown) {
-      var pr = pairOf(singleShown); var to = pr ? personOf(pr.to) : null;
-      $("singleCard").innerHTML = '<div class="who">' + personHtml(personOf(singleShown)) + '</div><div class="arrow">送给 ↓</div><div class="to">' + personHtml(to) + '</div>';
+      var drawer = personOf(singleShown), giver = giverOf(singleShown);
+      var card = $("singleCard");
+      card.innerHTML = '<div class="flip-inner">' +
+        '<div class="flip-face flip-back">🎁</div>' +
+        '<div class="flip-face flip-front">' +
+          '<div class="who">' + personHtml(drawer) + '</div>' +
+          '<div class="cap">抽到</div>' +
+          '<div class="gift-ico">🎁</div>' +
+          '<div class="to">' + personHtml(giver) + '</div>' +
+          '<div class="cap">的礼物</div>' +
+        '</div></div>';
+      if (singlePeek) {
+        card.querySelector(".flip-inner").style.transition = "none";
+        card.classList.add("flipped");
+      } else {
+        card.classList.remove("flipped");
+        requestAnimationFrame(function () { requestAnimationFrame(function () { card.classList.add("flipped"); }); });
+      }
     }
     var left = state.people.length - done;
     $("singleHint").textContent = !state.pairs ? "未开奖"
@@ -905,18 +990,18 @@
         : "全员已开 🎉");
   }
   function singleDraw() {
-    if (!singleSel || !state.pairs || singleShown) return;
-    var id = singleSel;
+    var turn = currentTurn();
+    if (!turn || !state.pairs || singleShown) return;
+    var id = turn.id;
     ceremonyThen(function () {
-      singleShown = id; renderSingle(); sfxReveal();
-      burst(window.innerWidth / 2, window.innerHeight * 0.4, 24);
+      singleShown = id; singlePeek = false; renderSingle();
+      setTimeout(function () { sfxReveal(); burst(window.innerWidth / 2, window.innerHeight * 0.4, 24); }, 380);
     });
   }
   function singleNext() {
     if (!singleShown) return;
-    state.single[singleShown] = true; save();
-    singleShown = null; singleSel = null; renderSingle();
-    toast("已盖住");
+    if (!singlePeek) { state.single[singleShown] = true; save(); }
+    singleShown = null; singlePeek = false; renderSingle();
   }
 
   /* ---------- 步骤4 合照 · 海报 ---------- */
@@ -988,7 +1073,11 @@
       var photoImg = usePhoto ? imgs[0] : null;
       var avaMap = {}, k = usePhoto ? 1 : 0;
       state.people.forEach(function (p) { if (p.avatar) avaMap[p.id] = imgs[k++]; });
-      var W = 1080, H = 1920;
+      var W = 1080;
+      /* 画布高度随内容自适应：避免配对卡片与页脚之间大片留白 */
+      var rows3 = Math.ceil(state.people.length / 2), rows2 = Math.ceil(state.people.length / 3);
+      var contentH = includePairs ? 1140 + rows3 * 150 : 1156 + rows2 * 72;
+      var H = Math.max(1400, Math.min(1920, contentH + 230));
       var c = document.createElement("canvas"); c.width = W; c.height = H;
       var ctx = c.getContext("2d");
       var bg = POSTER_BG[currentTheme()] || POSTER_BG.daily;
@@ -1034,21 +1123,37 @@
       ctx.fillText(includePairs ? "礼物去向" : "参与成员", W / 2, y);
       var n = state.people.length;
       if (includePairs) {
-        var rowH = Math.min(58, 640 / n);
+        var cols3 = 2, rows3 = Math.ceil(n / cols3), gap3 = 22;
+        var cardW = (W - 140 - gap3) / cols3;
+        var availH = H - 150 - (y + 40);
+        var rowH3 = Math.min(150, availH / rows3), cardH = rowH3 - 14;
         state.people.forEach(function (p, i) {
           var pr = pairOf(p.id); var to = pr ? personOf(pr.to) : null;
-          var yy = y + 56 + i * rowH + rowH / 2;
-          var r = 22;
-          drawAvatar(ctx, avaMap[p.id] || null, p.name.charAt(0), px + r, yy, r, bg[4]);
-          ctx.fillStyle = bg[2]; ctx.font = "34px " + POSTER_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-          ctx.fillText(fitText(ctx, p.name, 260), px + r * 2 + 12, yy);
-          ctx.fillStyle = bg[4]; ctx.font = "34px " + POSTER_FONT;
-          ctx.fillText("→", px + 300, yy);
-          if (to) {
-            drawAvatar(ctx, avaMap[to.id] || null, to.name.charAt(0), px + 360 + r, yy, r, bg[4]);
-            ctx.fillStyle = bg[2]; ctx.font = "34px " + POSTER_FONT;
-            ctx.fillText(fitText(ctx, to.name, 260), px + 360 + r * 2 + 12, yy);
-          }
+          var col = i % cols3, row = Math.floor(i / cols3);
+          var cx0 = px + col * (cardW + gap3), cy0 = y + 40 + row * rowH3;
+          ctx.save();
+          rr(ctx, cx0, cy0, cardW, cardH, 20);
+          ctx.fillStyle = "rgba(255,255,255,.10)"; ctx.fill();
+          ctx.strokeStyle = bg[4]; ctx.globalAlpha = 0.5; ctx.lineWidth = 2;
+          rr(ctx, cx0, cy0, cardW, cardH, 20); ctx.stroke(); ctx.globalAlpha = 1;
+          var midY = cy0 + cardH / 2;
+          var r3 = Math.min(30, cardH * 0.22);
+          var leftX = cx0 + 26 + r3, rightX = cx0 + cardW - 26 - r3;
+          drawAvatar(ctx, avaMap[p.id] || null, p.name.charAt(0), leftX, midY - 12, r3, bg[4]);
+          if (to) drawAvatar(ctx, avaMap[to.id] || null, to.name.charAt(0), rightX, midY - 12, r3, bg[4]);
+          ctx.fillStyle = bg[2]; ctx.font = "26px " + POSTER_FONT; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+          ctx.fillText(fitText(ctx, p.name, cardW / 2 - 40), leftX, midY + r3 + 16);
+          if (to) ctx.fillText(fitText(ctx, to.name, cardW / 2 - 40), rightX, midY + r3 + 16);
+          var x1 = leftX + r3 + 8, x2 = rightX - r3 - 8, ly = midY - 12;
+          ctx.strokeStyle = bg[4]; ctx.lineWidth = 3; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.moveTo(x1, ly);
+          ctx.bezierCurveTo(x1 + (x2 - x1) * 0.3, ly - 16, x1 + (x2 - x1) * 0.7, ly + 16, x2 - 10, ly);
+          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x2, ly); ctx.lineTo(x2 - 12, ly - 7); ctx.lineTo(x2 - 12, ly + 7); ctx.closePath();
+          ctx.fillStyle = bg[4]; ctx.fill(); ctx.globalAlpha = 1;
+          ctx.font = "26px " + POSTER_FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("🎁", (x1 + x2) / 2, ly - 20);
+          ctx.restore();
         });
       } else {
         var cols2 = 3, rows2 = Math.ceil(n / cols2), cw2 = (W - 140) / cols2;
@@ -1062,11 +1167,11 @@
         });
       }
       ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-      ctx.fillStyle = bg[3]; ctx.font = "34px " + POSTER_FONT;
-      ctx.fillText("心意盲盒 · 礼物互抽", W / 2, H - 96);
-      ctx.globalAlpha = 0.8; ctx.font = "30px " + POSTER_FONT;
-      ctx.fillText("不抽自己 · 情侣不互抽 · 每人送一份收一份", W / 2, H - 44);
+      ctx.strokeStyle = bg[4]; ctx.globalAlpha = 0.6; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(W / 2 - 160, H - 120); ctx.lineTo(W / 2 + 160, H - 120); ctx.stroke();
       ctx.globalAlpha = 1;
+      ctx.fillStyle = bg[3]; ctx.font = "34px " + POSTER_FONT;
+      ctx.fillText("心意盲盒 · 礼物互抽", W / 2, H - 64);
       var url = c.toDataURL("image/png");
       $("posterImg").src = url; $("posterDownload").href = url;
       $("posterBox").style.display = "";
@@ -1380,10 +1485,11 @@
   $("bgmPickBtn").onclick = function () { $("bgmFile").click(); };
   $("bgmFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; pickBgmFile(f); };
   $("bgmResetBtn").onclick = resetBgm;
-  $("appNetease").onclick = function () { openMusicApp("orpheus://", "https://music.163.com/m/applink"); };
-  $("appQQ").onclick = function () { openMusicApp("qqmusic://", "https://y.qq.com/"); };
-  $("resModeSingle").onclick = function () { state.resMode = "single"; save(); singleShown = null; singleSel = null; renderResult(); };
-  $("resModeList").onclick = function () { state.resMode = "list"; save(); singleShown = null; singleSel = null; renderResult(); };
+  $("appNetease").onclick = function () { openMusicApp("netease"); };
+  $("appQQ").onclick = function () { openMusicApp("qq"); };
+  $("wxGuide").onclick = function () { this.classList.remove("show"); };
+  $("resModeSingle").onclick = function () { state.resMode = "single"; save(); singleShown = null; singlePeek = false; renderResult(); };
+  $("resModeList").onclick = function () { state.resMode = "list"; save(); singleShown = null; singlePeek = false; renderResult(); };
   $("singleDraw").onclick = singleDraw;
   $("singleNext").onclick = singleNext;
   $("redraw2").onclick = function () { goStep(2); doDraw(); };
@@ -1404,7 +1510,7 @@
   $("restart").onclick = function () {
     if (!confirm("清空成员和结果，再来一局？")) return;
     state = { people: [], couples: [], pairs: null, revealed: {}, single: {}, resMode: state.resMode, step: 1 }; coupleSel = [];
-    singleSel = null; singleShown = null;
+    singleShown = null; singlePeek = false;
     save(); renderMembers(); goStep(1);
   };
   var themeChips = document.querySelectorAll(".theme-chip");
