@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#fff1e0" />
+<meta name="theme-color" content="#0a0f24" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
@@ -284,9 +284,10 @@
     60% { opacity: 1; transform: translate(calc(var(--dx) * -3), -28px) rotate(calc(var(--sr) * -.35)) scale(1.06); }
     100% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--dr)) scale(1); }
   }
-  .g-video { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(120% 80% at 50% 48%, #26376e 0%, #0d1530 62%, #05070f 100%); }
-  #gacha.video .g-video { display: flex; }
-  #gachaVideo { width: 100%; height: 100%; display: block; object-fit: contain; background: transparent; }
+  .g-video { position: absolute; inset: 0; display: none; overflow: hidden; background: #04050d; }
+  #gacha.video .g-video { display: block; }
+  #gachaVideo { position: absolute; left: 50%; top: 50%; display: block; transform: translate(-50%, -50%); object-fit: cover; background: #04050d; }
+  #gachaVideo.rot { transform: translate(-50%, -50%) rotate(90deg); }
   #gacha .g-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   #gacha.shake .g-stage { animation: g-shake .45s linear; }
   @keyframes g-shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-7px,4px); } 40% { transform: translate(6px,-5px); } 60% { transform: translate(-5px,-3px); } 80% { transform: translate(4px,3px); } }
@@ -373,7 +374,7 @@
       </div>
       <input type="file" id="bgmFile" accept="audio/*" style="display:none" />
       <p class="hint center" id="bgmHint" style="display:none;margin:6px 0 0"></p>
-      <p class="sheet-note">默认固定一首，开奖/起哄不换曲。🎵 本机歌导入一次=本机固定默认（仅本机播放，不上传）。管乐公有领域；搞怪曲 Kevin MacLeod · CC BY 4.0。</p>
+      <p class="sheet-note">默认轻柔八音盒，开奖/起哄不换曲。🎵 本机歌导入一次=本机固定默认（仅本机播放，不上传）；局域网打开自动用局域网里的歌。管乐公有领域。</p>
     </section>
     <section class="set-sec">
       <h3>动效</h3>
@@ -669,10 +670,7 @@
   var audioCtx = null, sfxGain = null;
   var bgmEl = null, bgmKind = "synth", synthUrl = null, synthTheme = null, customUrl = null;
   var BGM_TRACKS = [
-    { id: "monkeys", em: "🐒", name: "转转猴", desc: "搞怪 · 滚动抽人", dur: "2:05", file: "./assets/bgm-monkeys.mp3", title: "Monkeys Spinning Monkeys", artist: "Kevin MacLeod（CC BY）", group: "搞怪综艺 · 朋友局" },
-    { id: "sneaky", em: "🤫", name: "蹑手蹑脚", desc: "俏皮 · 整蛊得逞", dur: "2:16", file: "./assets/bgm-sneaky.mp3", title: "Sneaky Snitch", artist: "Kevin MacLeod（CC BY）", group: "搞怪综艺 · 朋友局" },
-    { id: "duck", em: "🦆", name: "鸭鸭滑稽", desc: "可爱 · 起哄短曲", dur: "1:07", file: "./assets/bgm-duck.mp3", title: "Fluffing a Duck", artist: "Kevin MacLeod（CC BY）", group: "搞怪综艺 · 朋友局" },
-    { id: "pixel", em: "🕹️", name: "像素闯关", desc: "8-bit · 游戏感", dur: "3:54", file: "./assets/bgm-pixelland.mp3", title: "Pixelland", artist: "Kevin MacLeod（CC BY）", group: "搞怪综艺 · 朋友局" },
+    { id: "box", em: "🎼", name: "八音盒", desc: "轻柔 · 默认", dur: "循环", file: null, title: "节日旋律（本机合成）", artist: "心意盲盒", group: "轻柔 · 默认" },
     { id: "carnival", em: "🎪", name: "马戏狂欢", desc: "欢快 · 开场热身", dur: "2:03", file: "./assets/bgm-carnival.mp3", title: "Belford's Carnival March", artist: "U.S. Navy Band（公有领域）", group: "经典管乐 · 仪式感" },
     { id: "eagle", em: "🎺", name: "双鹰旗下", desc: "喜庆 · 进行曲", dur: "2:43", file: "./assets/bgm-doubleeagle.mp3", title: "Under the Double Eagle", artist: "U.S. Navy Band（公有领域）", group: "经典管乐 · 仪式感" },
     { id: "xmas", em: "🔔", name: "圣诞欢铃", desc: "欢快 · 圣诞颂歌", dur: "0:53", file: "./assets/bgm-xmas.mp3", title: "We Wish You a Merry Christmas", artist: "U.S. Marine Band（公有领域）", group: "经典管乐 · 仪式感" },
@@ -682,7 +680,7 @@
   var bgmTrackId = null; try { bgmTrackId = localStorage.getItem(BGM_KEY); } catch (e) {}
   var netCache = {};
   function curTrack() {
-    var id = bgmTrackId || "monkeys"; /* 默认固定一首，不随场景/主题换曲 */
+    var id = bgmTrackId || "box"; /* 默认固定一首，不随场景/主题换曲 */
     for (var i = 0; i < BGM_TRACKS.length; i++) if (BGM_TRACKS[i].id === id) return BGM_TRACKS[i];
     return BGM_TRACKS[0];
   }
@@ -765,6 +763,7 @@
   }
   /* 默认 BGM：公有领域录音曲库（🎼 选曲可切换），缓存后离线可用；失败回退本地合成旋律 */
   function loadTrack(t) {
+    if (!t.file) return Promise.resolve(null);
     var e = netCache[t.id];
     if (e && e.url) return Promise.resolve(e.url);
     if (e && e.p) return e.p;
@@ -789,10 +788,11 @@
     var t = curTrack();
     function go(url, title, artist, tag) {
       synthUrl = url; synthTheme = tag; bgmKind = "synth";
-      var a = bgm(); a.src = url; a.volume = 0.9;
+      var a = bgm(); a.src = url; a.volume = 0.6;
       mediaSession(title, artist);
       if (soundOn) a.play().catch(function () {});
     }
+    if (!t.file) { renderSynth(currentTheme(), function (u2) { if (u2) go(u2, t.name + " · 节日旋律", t.artist, "box"); }); return; }
     var cached = netCache[t.id] && netCache[t.id].url;
     if (cached) { go(cached, t.name + " · " + t.title, t.artist, "net:" + t.id); return; }
     loadTrack(t).then(function (url) {
@@ -1183,7 +1183,7 @@
   }
   /* ---------- 开奖仪式：启动/进入 = 洗牌轻动画 · 真实开奖 = 原神「十连出金」原版视频 → 闪白翻牌 ---------- */
   var gachaTimers = [], gachaDone = null, gachaPhase = "idle", gachaOpts = null, gachaLast = false;
-  var GACHA_DUR = 3820;      /* 真实开奖视频时长（ms）：assets/wish-gold.mp4 = 3.82s */
+  var GACHA_DUR = 6100;      /* 真实开奖视频时长（ms）：assets/wish-gold.mp4 = 6.10s（0-6.10：流星→金光爆发→出金瞬间） */
   var SHUFFLE_DUR = 1180;    /* 启动/进入的洗牌轻动画时长（ms），轻量、短 */
   var GACHA_VIDEO_SRC = "./assets/wish-gold.mp4";
   function gachaClear() { gachaTimers.forEach(clearTimeout); gachaTimers = []; }
@@ -1200,6 +1200,31 @@
     v.onended = null; v.onerror = null;
     try { v.pause(); } catch (e) {}
   }
+  /* 横版 16:9 视频铺满竖屏：竖屏时把视频盒旋转 90°（宽=视口高、高=视口宽）铺满整屏，横过手机观看；
+     横屏（含 Android 方向锁成功后）则不旋转、直接铺满。 */
+  function gachaVideoLayout() {
+    var v = $("gachaVideo"); if (!v) return;
+    var vw = window.innerWidth || 390, vh = window.innerHeight || 844;
+    if (vh >= vw) {
+      v.classList.add("rot");
+      v.style.width = vh + "px";
+      v.style.height = vw + "px";
+    } else {
+      v.classList.remove("rot");
+      v.style.width = vw + "px";
+      v.style.height = vh + "px";
+    }
+  }
+  /* Android 可用的渐进增强：尝试把屏幕方向锁到横屏（iOS / 无权限时静默失败，不影响旋转铺满方案） */
+  function gachaOrientLock(on) {
+    try {
+      if (typeof screen === "undefined" || !screen.orientation) return;
+      if (on) {
+        if (screen.orientation.lock) { var p = screen.orientation.lock("landscape"); if (p && p.catch) p.catch(function () {}); }
+      } else if (screen.orientation.unlock) { screen.orientation.unlock(); }
+    } catch (e) {}
+  }
+  window.addEventListener("resize", function () { if (gachaPhase === "video") gachaVideoLayout(); });
   /* BGM 配合（音频侧）：视频原声很轻（mean -35dB），播放期间暂停 BGM 让原声+音效出头，揭晓/关闭后恢复 */
   var gachaBgmWas = false;
   function gachaBgmDuck(on) {
@@ -1217,6 +1242,7 @@
     ov.classList.remove("show", "reveal", "shake", "out", "shuffle", "video");
     ov.setAttribute("aria-hidden", "true");
     gachaVideoStop();
+    gachaOrientLock(false);
     gachaBgmDuck(false);
     gachaClear(); gachaPhase = "idle"; gachaOpts = null;
   }
@@ -1241,6 +1267,7 @@
     /* 单人真实开奖：视频播完 / 跳过 → 闪白 + 翻牌 */
     gachaPhase = "reveal";
     gachaVideoStop();
+    gachaOrientLock(false);
     gachaBgmDuck(false);
     ov.classList.remove("video", "shuffle");
     ov.classList.add("reveal", "shake");
@@ -1291,6 +1318,8 @@
     ov.classList.add("video");
     var v = gachaVideoEl();
     if (!v) { gachaReveal(false); return; }
+    gachaVideoLayout();
+    gachaOrientLock(true);
     gachaBgmDuck(true);
     v.onended = function () { gachaReveal(false); };
     v.onerror = function () { gachaReveal(false); };
@@ -1298,8 +1327,10 @@
     var pr = null;
     try { pr = v.play(); } catch (e) { gachaReveal(false); return; }
     if (pr && pr.catch) pr.catch(function () { gachaReveal(false); });
-    /* 兜底：2.5s 内视频还没真的播起来（加载失败 / 被拦截 / 太慢）→ 直接出结果，不卡流程 */
+    /* 兜底①：2.5s 内视频还没真的播起来（加载失败 / 被拦截 / 太慢）→ 直接出结果，不卡流程 */
     gachaLater(function () { if (gachaPhase === "video" && (v.paused || v.readyState < 2)) gachaReveal(false); }, 2500);
+    /* 兜底②：视频时长（GACHA_DUR）+ 2.5s 后仍停在 video 阶段（ended 没触发等）→ 强制进入结果 */
+    gachaLater(function () { if (gachaPhase === "video") gachaReveal(false); }, GACHA_DUR + 2500);
   }
 
   function gachaTap() {
@@ -1595,16 +1626,63 @@
   /* ---------- 截图识别（本机 OCR） ---------- */
   var ocrImage = null;
   var ocrBusy = false;
+  var ocrWorkerPromise = null;   /* 预热/复用的 worker（应用启动时不加载，点「截图识别」才加载） */
+  var OCR_LOCAL = "./assets/ocr/";   /* 同源本地资源（tesseract.min.js / worker.min.js / core / 4.0.0_best 模型） */
+  var OCR_JS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+  var OCR_LANG_CDN = "https://tessdata.projectnaptha.com/4.0.0_best";
   function ocrStatus(t) { $("ocrStatus").textContent = t || ""; }
+  function ocrLogger(m) {
+    if (m.status === "recognizing text") { if (ocrBusy) ocrStatus("识别中 " + Math.round((m.progress || 0) * 100) + "%"); }
+    else if (m.status === "loading language traineddata") { if (!ocrBusy) ocrStatus("加载中文模型 " + Math.round((m.progress || 0) * 100) + "%（首次较慢，之后走本机缓存）"); }
+    else if (m.status === "initializing api" || m.status === "initializing tesseract") { if (!ocrBusy) ocrStatus("初始化识别引擎…"); }
+  }
   function loadTesseract() {
     return new Promise(function (res, rej) {
       if (window.Tesseract) return res();
-      var s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-      s.onload = function () { res(); };
-      s.onerror = function () { rej(new Error("识别引擎加载失败，请检查网络后重试")); };
-      document.head.appendChild(s);
+      function inject(src, isCdn) {
+        var s = document.createElement("script");
+        s.src = src;
+        s.onload = function () { res(); };
+        s.onerror = function () {
+          if (!isCdn) inject(OCR_JS_CDN, true);            /* 本地文件缺失 → 回退 CDN */
+          else rej(new Error("识别引擎加载失败，请检查网络后重试"));
+        };
+        document.head.appendChild(s);
+      }
+      inject(OCR_LOCAL + "tesseract.min.js", false);
     });
+  }
+  /* 同源本地优先（快、可被 SW 缓存、离线可用）；本地缺文件时回退 CDN（与旧版一致） */
+  function ocrMakeWorker() {
+    var local = {
+      langPath: OCR_LOCAL,
+      workerPath: OCR_LOCAL + "worker.min.js",
+      corePath: OCR_LOCAL + "tesseract-core-simd-lstm.wasm.js",
+      logger: ocrLogger
+    };
+    return window.Tesseract.createWorker("chi_sim+eng", 1, local).catch(function () {
+      return window.Tesseract.createWorker("chi_sim+eng", 1, { langPath: OCR_LANG_CDN, logger: ocrLogger });
+    });
+  }
+  /* 预热：点开「截图识别」或选好截图时就开始加载引擎 + 中文模型，并缓存 worker 供复用 */
+  function ocrWarm() {
+    if (ocrWorkerPromise) return ocrWorkerPromise;
+    ocrStatus("正在加载识别引擎…");
+    ocrWorkerPromise = loadTesseract().then(function () {
+      return ocrMakeWorker();
+    }).then(function (w) {
+      if (!ocrBusy) ocrStatus("");
+      return w;
+    }).catch(function (e) {
+      ocrWorkerPromise = null;
+      if (!ocrBusy) ocrStatus("识别引擎准备失败：" + (e && e.message ? e.message : "请检查网络"));
+      return null;
+    });
+    return ocrWorkerPromise;
+  }
+  function ocrResetWorker() {
+    var p = ocrWorkerPromise; ocrWorkerPromise = null;
+    if (p) p.then(function (w) { if (w && w.terminate) { try { w.terminate(); } catch (e) {} } }).catch(function () {});
   }
   function loadOcrImage(dataUrl) {
     return new Promise(function (res, rej) {
@@ -1779,19 +1857,10 @@
   function runOcr() {
     if (ocrBusy || !ocrImage) return;
     ocrBusy = true; $("ocrRunBtn").disabled = true; $("ocrResult").style.display = "none";
-    ocrStatus("正在加载识别引擎…");
-    var workerRef = null;
-    loadTesseract().then(function () {
-      ocrStatus("加载中文模型（首次较慢）…");
-      return window.Tesseract.createWorker("chi_sim+eng", 1, {
-        langPath: "https://tessdata.projectnaptha.com/4.0.0_best",
-        logger: function (m) {
-          if (m.status === "recognizing text") ocrStatus("识别中 " + Math.round((m.progress || 0) * 100) + "%");
-          else if (m.status === "loading language traineddata") ocrStatus("加载中文模型…");
-        }
-      });
-    }).then(function (worker) {
-      workerRef = worker;
+    ocrStatus("准备识别引擎…");
+    ocrWarm().then(function (worker) {
+      if (!worker) throw new Error("识别引擎不可用");
+      ocrStatus("识别中…");
       return loadOcrImage(ocrImage).then(function (img) {
         var dark = isDarkImage(img);
         var avatars = detectAvatarGrid(img);
@@ -1820,11 +1889,10 @@
         });
       });
     }).then(function (members) {
-      if (workerRef) workerRef.terminate();
       renderOcrNames(members);
       ocrStatus(members.length ? ("识别到 " + members.length + " 位成员（头像 + 昵称），请逐项确认后添加。") : "");
     }).catch(function (e) {
-      if (workerRef) workerRef.terminate();
+      ocrResetWorker();
       ocrStatus("识别失败：" + (e && e.message ? e.message : "请重试"));
     }).then(function () { ocrBusy = false; $("ocrRunBtn").disabled = !ocrImage; });
   }
@@ -1866,6 +1934,7 @@
     var box = $("ocrBox"); var show = box.style.display === "none";
     box.style.display = show ? "block" : "none";
     $("ocrToggleBtn").textContent = show ? "收起" : "截图识别";
+    if (show) ocrWarm();   /* 点开才开始加载引擎/模型（应用启动时不加载） */
   };
   $("ocrPickBtn").onclick = function () { $("ocrFile").click(); };
   $("ocrFile").onchange = function () {
@@ -1875,6 +1944,7 @@
       ocrImage = reader.result;
       var pv = $("ocrPreview"); pv.src = ocrImage; pv.style.display = "block";
       $("ocrRunBtn").disabled = false; $("ocrResult").style.display = "none"; ocrStatus("");
+      ocrWarm();
     };
     reader.readAsDataURL(f);
     this.value = "";
@@ -1942,12 +2012,18 @@
 
   /* ---------- 初始化 ---------- */
   load();
-  var savedTheme = "daily"; try { savedTheme = localStorage.getItem(THEME_KEY) || "daily"; } catch (e) {}
+  var savedTheme = "newyear"; try { savedTheme = localStorage.getItem(THEME_KEY) || "newyear"; if (savedTheme === "daily") { savedTheme = "newyear"; localStorage.setItem(THEME_KEY, "newyear"); } } catch (e) {}
   applyTheme(savedTheme, false);
   updateMusicBtn();
   /* 启动时恢复本机导入曲（无手动选曲时即为固定默认） */
   idbGet("custom", function (rec) {
-    if (rec && rec.blob && !bgmTrackId) applyCustomFile(rec.blob, rec.name, false);
+    if (rec && rec.blob && !bgmTrackId) { applyCustomFile(rec.blob, rec.name, false); return; }
+    /* 局域网打开且未导入/未选曲：自动用局域网游的默认歌（版权曲只走局域网，不进公开仓库） */
+    if (!rec && !bgmTrackId && /^(127\.0\.0\.1|localhost|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) {
+      fetch("/local/summer-cozy-rock.mp3").then(function (r) { if (!r.ok) throw new Error("local bgm"); return r.blob(); })
+        .then(function (b) { if (b && b.size > 100000) applyCustomFile(b, "夏日漱石（局域网默认）", false); })
+        .catch(function () {});
+    }
   });
   renderMembers();
   goStep(state.pairs ? 3 : state.step);
