@@ -1,5 +1,5 @@
 /* 心意盲盒 · 离线缓存（Service Worker） */
-var CACHE = 'xinyi-v14';
+var CACHE = 'xinyi-v15';
 var ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,14 @@ var ASSETS = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); })
+    caches.open(CACHE).then(function (c) {
+      return Promise.all(ASSETS.map(function (u) {
+        return fetch(new Request(u, { cache: 'reload' })).then(function (r) {
+          if (!r.ok) throw new Error('precache ' + u + ' ' + r.status);
+          return c.put(u, r);
+        });
+      }));
+    })
       .then(function () { return self.skipWaiting(); })
   );
 });
