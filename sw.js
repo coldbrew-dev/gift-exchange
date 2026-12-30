@@ -1,5 +1,5 @@
 /* 心意盲盒 · 离线缓存（Service Worker） */
-var CACHE = 'xinyi-v9';
+var CACHE = 'xinyi-v10';
 var ASSETS = [
   './',
   './index.html',

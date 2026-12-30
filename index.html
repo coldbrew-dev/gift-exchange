@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="心意盲盒" />
-<meta name="description" content="礼物互抽小应用：不抽自己、情侣不互抽，每人送一份收一份。支持日常/圣诞/跨年/春节主题。" />
+<meta name="description" content="礼物互抽小应用：单人开奖、情侣不互抽。日常/圣诞/跨年/春节主题，合照生成纪念海报。" />
 <title>心意盲盒 · 礼物互抽</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -77,7 +77,6 @@
   .wrap { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 24px 18px 0; }
   header { text-align: center; margin-bottom: 16px; }
   .brand { font-family: var(--font-display); font-size: 32px; font-weight: 800; letter-spacing: 2px; margin: 4px 0 2px; color: var(--head-ink); }
-  .tagline { color: var(--head-muted); font-size: 13px; margin: 0; }
   /* 主题切换 */
   .themes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
   .theme-chip { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid transparent; background: rgba(255,255,255,.14); color: var(--head-ink); border-radius: 999px; padding: 5px 12px 5px 7px; font-size: 13px; cursor: pointer; font-family: inherit; backdrop-filter: blur(4px); }
@@ -235,7 +234,6 @@
 <div class="wrap">
   <header>
     <h1 class="brand">心意盲盒</h1>
-    <p class="tagline">一份心意，一次惊喜</p>
     <div class="themes" id="themes" role="group" aria-label="选择节日主题">
       <button class="theme-chip" data-t="daily"><span class="swatch" style="background:linear-gradient(135deg,#ffe2c8,#c22a4a)"></span>日常</button>
       <button class="theme-chip" data-t="christmas"><span class="swatch" style="background:linear-gradient(135deg,#16402e,#c0392b)"></span>圣诞</button>
@@ -243,9 +241,11 @@
       <button class="theme-chip" data-t="spring"><span class="swatch" style="background:linear-gradient(135deg,#a52222,#e6b422)"></span>春节</button>
     </div>
     <div class="music-row">
-      <button class="music-btn" id="musicBtn" aria-pressed="true">🔊 音乐开</button>
-      <button class="music-btn" id="bgmPickBtn">🎵 选手机里的歌</button>
-      <button class="music-btn" id="bgmResetBtn" style="display:none">↺ 恢复默认旋律</button>
+      <button class="music-btn" id="musicBtn" aria-pressed="true" title="音乐开关">🔊</button>
+      <button class="music-btn" id="bgmPickBtn" title="选手机里的音频文件当 BGM">🎵 本机歌</button>
+      <button class="music-btn" id="bgmResetBtn" style="display:none" title="恢复默认旋律">↺ 默认</button>
+      <button class="music-btn" id="appNetease" title="打开网易云音乐放歌">网易云</button>
+      <button class="music-btn" id="appQQ" title="打开QQ音乐放歌">QQ音乐</button>
     </div>
     <input type="file" id="bgmFile" accept="audio/*" style="display:none" />
     <p class="hint center" id="bgmHint" style="display:none;margin:6px 0 0"></p>
@@ -255,102 +255,98 @@
   <div class="steps" id="steps">
     <div class="step" data-step="1"><span class="dot">1</span>成员</div>
     <div class="step"><span class="bar"></span></div>
-    <div class="step" data-step="2"><span class="dot">2</span>情侣·开奖</div>
+    <div class="step" data-step="2"><span class="dot">2</span>情侣</div>
     <div class="step"><span class="bar"></span></div>
-    <div class="step" data-step="3"><span class="dot">3</span>看结果</div>
+    <div class="step" data-step="3"><span class="dot">3</span>结果</div>
     <div class="step"><span class="bar"></span></div>
-    <div class="step" data-step="4"><span class="dot">4</span>合照·海报</div>
+    <div class="step" data-step="4"><span class="dot">4</span>海报</div>
   </div>
 
   <!-- 步骤 1：成员 -->
   <section class="panel" id="panel1">
     <div class="card">
       <div class="card-head">
-        <h2>添加参与成员</h2>
+        <h2>成员</h2>
         <button class="linkbtn danger" id="clearBtn" style="display:none">清空名单</button>
       </div>
-      <p class="desc">输入名字后点「添加」。至少 2 人才能开奖；人越多越好玩。</p>
       <div class="row">
-        <input type="text" id="nameInput" placeholder="输入名字，如：小明" maxlength="12" autocomplete="off" />
+        <input type="text" id="nameInput" placeholder="名字" maxlength="12" autocomplete="off" />
         <button class="btn" id="addBtn">添加</button>
       </div>
-      <button class="linkbtn import-toggle" id="importToggleBtn">批量导入名单</button>
+      <button class="linkbtn import-toggle" id="importToggleBtn">批量导入</button>
       <div class="import-box" id="importBox" style="display:none">
-        <label class="field" for="importText">把名单粘贴进来，一行一个名字（也可用逗号、顿号或空格分隔）：</label>
+        <label class="field" for="importText">一行一个，或逗号分隔</label>
         <textarea id="importText" placeholder="小明&#10;小红&#10;小刚&#10;小美"></textarea>
         <div class="row">
-          <button class="btn block" id="importBtn">导入这些名字</button>
+          <button class="btn block" id="importBtn">导入</button>
         </div>
       </div>
-      <button class="linkbtn import-toggle" id="ocrToggleBtn">从微信截图识别</button>
+      <button class="linkbtn import-toggle" id="ocrToggleBtn">截图识别</button>
       <div class="import-box" id="ocrBox" style="display:none">
-        <label class="field">上传微信「聊天信息 / 群成员」截图，按「头像 + 昵称」在本机逐个识别成员（截图不上传）。结果里头像与名字并列，请逐项确认；被截断或纯表情的昵称可补全。</label>
+        <label class="field">微信群成员截图，本机识别不上传</label>
         <input type="file" id="ocrFile" accept="image/*" style="display:none" />
         <div class="row">
-          <button class="btn ghost block" id="ocrPickBtn">选择微信截图</button>
+          <button class="btn ghost block" id="ocrPickBtn">选截图</button>
         </div>
         <img id="ocrPreview" class="ocr-preview" alt="截图预览" />
         <div class="row" style="margin-top:10px">
-          <button class="btn block" id="ocrRunBtn" disabled>开始识别</button>
+          <button class="btn block" id="ocrRunBtn" disabled>识别</button>
         </div>
         <div class="hint" id="ocrStatus"></div>
         <div id="ocrResult" style="display:none">
-          <label class="field" style="margin-top:12px">识别结果（头像 + 昵称，可逐项修改或删除，确认后添加）：</label>
+          <label class="field" style="margin-top:12px">核对后添加</label>
           <div id="ocrNames"></div>
           <div class="row" style="margin-top:10px">
-            <button class="btn block" id="ocrAddBtn">添加这些名字</button>
+            <button class="btn block" id="ocrAddBtn">添加</button>
           </div>
         </div>
       </div>
       <div class="chips" id="memberChips"></div>
-      <div class="empty" id="memberEmpty">还没有成员，先添加几位吧。</div>
+      <div class="empty" id="memberEmpty">先加几位成员</div>
       <div class="hint" id="memberCount"></div>
     </div>
     <div class="nav">
-      <button class="btn block" id="toStep2" disabled>下一步：标记情侣 / 开奖</button>
+      <button class="btn block" id="toStep2" disabled>下一步</button>
     </div>
   </section>
 
   <!-- 步骤 2：情侣 + 开奖 -->
   <section class="panel" id="panel2">
     <div class="card">
-      <h2>标记情侣（可选）</h2>
-      <p class="desc">点选两个人组成一对情侣（可选），没有情侣可直接开奖。</p>
+      <h2>情侣（可选）</h2>
       <div class="people" id="couplePeople"></div>
-      <div class="hint" id="coupleHint">先点一位，再点另一位，即组成情侣。</div>
       <div class="couple-list" id="coupleList"></div>
     </div>
     <div class="card">
-      <h2>开始开奖</h2>
+      <h2>开奖</h2>
       <div class="draw-box">
         <div class="stats">
-          <div class="stat"><b id="statPeople">0</b><span>参与人数</span></div>
-          <div class="stat"><b id="statCouples">0</b><span>情侣对数</span></div>
+          <div class="stat"><b id="statPeople">0</b><span>人数</span></div>
+          <div class="stat"><b id="statCouples">0</b><span>情侣</span></div>
         </div>
-        <button class="btn block gold" id="drawBtn">开奖</button>
+        <button class="btn block gold" id="drawBtn">🎲 开奖</button>
         <div id="drawMsg"></div>
       </div>
     </div>
     <div class="nav">
       <button class="btn ghost" id="backTo1">上一步</button>
-      <button class="btn" id="toStep3" disabled>下一步：看结果</button>
+      <button class="btn" id="toStep3" disabled>看结果</button>
     </div>
   </section>
 
   <!-- 步骤 3：结果 -->
   <section class="panel" id="panel3">
     <div class="card">
-      <div class="card-head"><h2>抽取结果</h2></div>
+      <div class="card-head"><h2>结果</h2></div>
       <div class="row mode-row">
-        <button class="btn ghost mode-btn active" id="resModeSingle">单人开奖</button>
-        <button class="btn ghost mode-btn" id="resModeList">列表保密</button>
+        <button class="btn ghost mode-btn active" id="resModeSingle">单人</button>
+        <button class="btn ghost mode-btn" id="resModeList">列表</button>
       </div>
       <div id="singleBox">
-        <p class="desc">轮到谁就点谁的名字，再点「开奖」——只展示 TA 要送给谁，别人看不到。看完点「下一位」。</p>
         <div class="people" id="singlePeople"></div>
         <div class="row" style="margin-top:12px">
           <button class="btn block gold" id="singleDraw" disabled>开奖</button>
-          <button class="btn ghost" id="redraw2">重新开奖</button>
+          <button class="btn ghost" id="redraw2">重抽</button>
         </div>
         <div id="singleResult" style="display:none">
           <div class="single-card" id="singleCard"></div>
@@ -359,15 +355,14 @@
         <div class="hint" id="singleHint"></div>
       </div>
       <div id="listBox" style="display:none">
-        <p class="desc">点自己的名字卡片，查看你要送礼物给谁。结果保密，建议各自私下查看。</p>
         <div class="pairs" id="pairs"></div>
         <div class="result-actions">
-          <button class="btn ghost" id="hideAll">全部盖住</button>
-          <button class="btn ghost" id="redraw">重新开奖</button>
+          <button class="btn ghost" id="hideAll">盖住</button>
+          <button class="btn ghost" id="redraw">重抽</button>
         </div>
       </div>
       <div class="row" style="margin-top:12px">
-        <button class="btn block gold" id="toStep4">下一步：合照 · 生成海报</button>
+        <button class="btn block gold" id="toStep4">生成海报</button>
       </div>
     </div>
     <div class="nav">
@@ -379,36 +374,34 @@
   <!-- 步骤 4：合照 · 海报 -->
   <section class="panel" id="panel4">
     <div class="card">
-      <h2>大家合照</h2>
-      <p class="desc">拍一张 / 选一张大家的合照，或直接用全员头像拼一张「云合照」，生成纪念海报。</p>
+      <h2>合照</h2>
       <div class="row mode-row">
-        <button class="btn ghost mode-btn active" id="modeCloud">云合照（头像墙）</button>
-        <button class="btn ghost mode-btn" id="modePhoto">上传 / 拍摄合照</button>
+        <button class="btn ghost mode-btn active" id="modeCloud">头像墙</button>
+        <button class="btn ghost mode-btn" id="modePhoto">拍照 / 上传</button>
       </div>
       <input type="file" id="photoFile" accept="image/*" style="display:none" />
       <div class="row" id="photoPickRow" style="display:none;margin-top:10px">
-        <button class="btn ghost block" id="photoPickBtn">选择 / 拍摄合照</button>
+        <button class="btn ghost block" id="photoPickBtn">选照片</button>
       </div>
       <div class="photo-frame" id="photoFrame"></div>
       <div class="hint" id="photoHint"></div>
     </div>
     <div class="card">
-      <h2>生成海报</h2>
-      <label class="field" for="posterTitle">海报标题</label>
+      <h2>海报</h2>
       <input type="text" id="posterTitle" maxlength="20" placeholder="心意盲盒 · 礼物互抽" />
-      <label class="check"><input type="checkbox" id="posterPairs" checked /> 包含配对结果（分享会公开谁送谁）</label>
+      <label class="check"><input type="checkbox" id="posterPairs" checked /> 含配对结果</label>
       <div class="row" style="margin-top:12px">
         <button class="btn block gold" id="posterBtn">生成海报</button>
       </div>
       <div id="posterBox" style="display:none">
         <img id="posterImg" class="poster-img" alt="纪念海报" />
-        <p class="hint center">长按图片保存，或点下面按钮下载。</p>
+        <p class="hint center">长按保存</p>
         <div class="row"><a class="btn block" id="posterDownload" download="xinyi-poster.png">下载海报</a></div>
       </div>
     </div>
     <div class="nav">
       <button class="btn ghost" id="backTo3">上一步</button>
-      <button class="btn" id="backTo3b">看结果</button>
+      <button class="btn" id="backTo3b">结果</button>
     </div>
   </section>
 
@@ -498,6 +491,7 @@
     if (nyeTimer) { clearInterval(nyeTimer); nyeTimer = null; }
     if (theme === "newyear") { $("nyeClock").style.display = "inline-flex"; tickNye(); nyeTimer = setInterval(tickNye, 1000); }
     else { $("nyeClock").style.display = "none"; }
+    if (bgmKind === "synth" && bgmEl && !bgmEl.paused && synthTheme !== theme) playSynth();
     if (persist) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
   }
   function burst(x, y, count) {
@@ -517,11 +511,11 @@
     }
   }
 
-  /* ---------- 音频：BGM + 音效（WebAudio 本机合成，无外部资源） ---------- */
+  /* ---------- 音频：BGM 用 <audio> 循环（切后台/锁屏可续播）+ 音效 WebAudio 合成 ---------- */
   var MUSIC_KEY = "xinyi-music";
   var soundOn = true; try { soundOn = localStorage.getItem(MUSIC_KEY) !== "0"; } catch (e) {}
-  var audioCtx = null, sfxGain = null, musicGain = null, musicTimer = null, nextNoteTime = 0, noteIdx = 0;
-  var customAudio = null, customUrl = null;
+  var audioCtx = null, sfxGain = null;
+  var bgmEl = null, bgmKind = "synth", synthUrl = null, synthTheme = null, customUrl = null;
   function ac() {
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     if (!audioCtx) audioCtx = new AC();
@@ -529,8 +523,8 @@
     return audioCtx;
   }
   function midi(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-  function bell(freq, t, dur, vol, dest, type) {
-    var c = audioCtx; if (!c) return;
+  function bell(freq, t, dur, vol, dest, type, ctx) {
+    var c = ctx || audioCtx; if (!c) return;
     var o = c.createOscillator(), g = c.createGain();
     o.type = type || "sine"; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t);
@@ -565,60 +559,83 @@
     [81, 2], [79, 3], [76, 1], [76, 2], [72, 2], [74, 3], [72, 1], [74, 2], [76, 2],
     [72, 3], [67, 1], [67, 2], [72, 2], [72, 6], [0, 2]
   ];
-  function scheduleMusic() {
-    var c = audioCtx; if (!c || !soundOn || !musicGain || customAudio) return;
+  /* 旋律离线渲染成 WAV 循环：<audio> 走系统媒体通道，切后台/锁屏不被挂起（WebAudio 会） */
+  function wavFromBuffer(buf) {
+    var n = buf.length, sr = buf.sampleRate, data = buf.getChannelData(0);
+    var bytes = 44 + n * 2, ab = new ArrayBuffer(bytes), v = new DataView(ab);
+    function ws(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+    ws(0, "RIFF"); v.setUint32(4, bytes - 8, true); ws(8, "WAVE"); ws(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    ws(36, "data"); v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) { var s = Math.max(-1, Math.min(1, data[i])); v.setInt16(44 + i * 2, s * 32767, true); }
+    return new Blob([ab], { type: "audio/wav" });
+  }
+  function renderSynth(theme, cb) {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) { cb(null); return; }
+    var seq = theme === "spring" ? MELODY_SPRING : theme === "newyear" ? MELODY_NYE : MELODY_FEST;
+    var eighth = 0.28, total = 0; seq.forEach(function (n) { total += n[1]; });
+    var sr = 22050, oc = new OAC(1, Math.ceil((total * eighth + 0.8) * sr), sr);
+    var g = oc.createGain(); g.gain.value = 0.16; g.connect(oc.destination);
+    var t = 0.05;
+    seq.forEach(function (n) { var d = n[1] * eighth; if (n[0] > 0) bell(midi(n[0]), t, Math.max(0.32, d * 1.7), 0.5, g, null, oc); t += d; });
+    oc.startRendering().then(function (buf) { cb(URL.createObjectURL(wavFromBuffer(buf))); });
+  }
+  function bgm() {
+    if (!bgmEl) { bgmEl = new Audio(); bgmEl.loop = true; bgmEl.preload = "auto"; bgmEl.style.display = "none"; document.body.appendChild(bgmEl); }
+    return bgmEl;
+  }
+  function mediaSession(title) {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: title, artist: "心意盲盒", album: "礼物互抽" });
+      navigator.mediaSession.setActionHandler("play", function () { bgm().play().catch(function () {}); });
+      navigator.mediaSession.setActionHandler("pause", function () { bgm().pause(); });
+    } catch (e) {}
+  }
+  function playSynth() {
     var th = currentTheme();
-    var seq = th === "spring" ? MELODY_SPRING : th === "newyear" ? MELODY_NYE : MELODY_FEST, eighth = 0.28;
-    while (nextNoteTime < c.currentTime + 0.6) {
-      var n = seq[noteIdx % seq.length], dur = n[1] * eighth;
-      if (n[0] > 0) bell(midi(n[0]), nextNoteTime, Math.max(0.32, dur * 1.7), 0.5, musicGain);
-      nextNoteTime += dur; noteIdx++;
+    function go(url) {
+      synthUrl = url; synthTheme = th; bgmKind = "synth";
+      var a = bgm(); a.src = url; a.volume = 0.9;
+      mediaSession("节日旋律");
+      if (soundOn) a.play().catch(function () {});
     }
+    if (synthUrl && synthTheme === th) { go(synthUrl); return; }
+    renderSynth(th, function (url) { if (url) go(url); });
   }
-  function startMusic() {
-    var c = ac(); if (!c || musicGain) return;
-    musicGain = c.createGain(); musicGain.gain.value = 0.16; musicGain.connect(c.destination);
-    nextNoteTime = c.currentTime + 0.05; noteIdx = 0;
-    scheduleMusic(); musicTimer = setInterval(scheduleMusic, 150);
-  }
-  function stopMusic() {
-    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-    if (musicGain && audioCtx) {
-      var g = musicGain; musicGain = null;
-      g.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
-      setTimeout(function () { try { g.disconnect(); } catch (e) {} }, 400);
-    }
-  }
+  function startMusic() { if (bgmKind === "synth") playSynth(); }
+  function stopMusic() { if (bgmKind === "synth" && bgmEl) bgmEl.pause(); }
   function ensureSound() {
     if (!soundOn) return null;
     var c = ac(); if (!c) return null;
     if (!sfxGain) { sfxGain = c.createGain(); sfxGain.gain.value = 0.7; sfxGain.connect(c.destination); }
-    if (!musicTimer && !customAudio) startMusic();
+    if (bgmKind === "synth" && (!bgmEl || bgmEl.paused)) startMusic();
     return c;
   }
-  /* 本机歌曲当 BGM：H5 无法控制音乐 App，改为选手机里的音频文件循环播放 */
+  /* 本机歌曲当 BGM：同一个 <audio> 元素，锁屏/切后台续播 */
   function pickBgmFile(f) {
     if (!f) return;
-    if (customAudio) customAudio.pause();
     if (customUrl) URL.revokeObjectURL(customUrl);
     customUrl = URL.createObjectURL(f);
-    customAudio = new Audio(customUrl); customAudio.loop = true; customAudio.volume = 0.55;
-    stopMusic();
-    if (soundOn) customAudio.play().catch(function () { toast("自动播放被拦，点一下「音乐开」即可"); });
+    bgmKind = "file";
+    var a = bgm(); a.src = customUrl; a.volume = 0.55;
+    mediaSession(f.name);
+    if (soundOn) a.play().catch(function () { toast("点一下 🔊 播放"); });
     $("bgmResetBtn").style.display = "inline-flex";
-    $("bgmPickBtn").textContent = "🎵 换一首";
+    $("bgmPickBtn").textContent = "🎵 换歌";
     var h = $("bgmHint"); h.style.display = "block";
-    h.textContent = "正在用本机歌曲当 BGM：" + f.name + "（仅本次会话，不上传）";
-    toast("已切换为本机歌曲");
+    h.textContent = "🎵 " + f.name;
+    toast("已换本机歌");
   }
   function resetBgm() {
-    if (customAudio) { customAudio.pause(); customAudio = null; }
     if (customUrl) { URL.revokeObjectURL(customUrl); customUrl = null; }
+    bgmKind = "synth";
     $("bgmResetBtn").style.display = "none";
-    $("bgmPickBtn").textContent = "🎵 选手机里的歌";
+    $("bgmPickBtn").textContent = "🎵 本机歌";
     $("bgmHint").style.display = "none";
-    if (soundOn) startMusic();
-    toast("已恢复默认旋律");
+    if (soundOn) playSynth();
+    toast("已恢复默认");
   }
   function sfxDrum() {
     var c = ensureSound(); if (!c) return; var t = c.currentTime;
@@ -638,20 +655,28 @@
   }
   function updateMusicBtn() {
     var b = $("musicBtn");
-    b.textContent = soundOn ? "🔊 音乐开" : "🔇 音乐关";
+    b.textContent = soundOn ? "🔊" : "🔇";
+    b.title = soundOn ? "音乐开" : "音乐关";
     b.setAttribute("aria-pressed", soundOn ? "true" : "false");
   }
   function toggleSound() {
     soundOn = !soundOn;
     try { localStorage.setItem(MUSIC_KEY, soundOn ? "1" : "0"); } catch (e) {}
     updateMusicBtn();
-    if (soundOn) { ensureSound(); if (customAudio) customAudio.play().catch(function () {}); toast("音乐已开启"); }
-    else { stopMusic(); if (customAudio) customAudio.pause(); toast("音乐已关闭"); }
+    if (soundOn) { ensureSound(); if (bgmEl) bgmEl.play().catch(function () {}); }
+    else if (bgmEl) bgmEl.pause();
   }
+  /* 切后台/锁屏不暂停 BGM（系统媒体通道续播）；只挂起音效 ctx */
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) { if (audioCtx) audioCtx.suspend(); if (customAudio) customAudio.pause(); }
-    else if (soundOn) { if (audioCtx) audioCtx.resume(); if (customAudio) customAudio.play().catch(function () {}); }
+    if (document.hidden) { if (audioCtx) audioCtx.suspend(); }
+    else if (soundOn && audioCtx) audioCtx.resume();
   });
+  /* 唤起音乐 App：后台播放由 App 自己保证；scheme 失败兜底网页版 */
+  function openMusicApp(scheme, web) {
+    var t = Date.now();
+    window.location.href = scheme;
+    setTimeout(function () { if (!document.hidden && Date.now() - t < 2600) window.open(web, "_blank"); }, 1400);
+  }
   /* 全屏彩带雨（开奖 / 生成海报时） */
   function confettiRain(n) {
     if (reduceMotion) return;
@@ -694,13 +719,13 @@
     });
     $("memberEmpty").style.display = state.people.length ? "none" : "block";
     $("clearBtn").style.display = state.people.length ? "inline-block" : "none";
-    $("memberCount").textContent = state.people.length ? ("已添加 " + state.people.length + " 人") : "";
+    $("memberCount").textContent = state.people.length ? (state.people.length + " 人") : "";
     $("toStep2").disabled = state.people.length < 2;
   }
   function addPerson() {
     var inp = $("nameInput"); var name = inp.value.trim();
-    if (!name) { toast("请先输入名字"); return; }
-    if (state.people.some(function (p) { return p.name === name; })) { toast("「" + name + "」已在名单里"); inp.value = ""; return; }
+    if (!name) { toast("先输入名字"); return; }
+    if (state.people.some(function (p) { return p.name === name; })) { toast("已有「" + name + "」"); inp.value = ""; return; }
     state.people.push({ id: "p" + Date.now() + Math.floor(Math.random() * 1000), name: name });
     state.pairs = null; state.revealed = {}; state.single = {}; inp.value = ""; inp.focus();
     save(); renderMembers();
@@ -708,7 +733,7 @@
   function importNames() {
     var raw = $("importText").value;
     var parts = raw.split(/[\s,，、;；]+/).map(function (s) { return s.trim(); }).filter(Boolean);
-    if (!parts.length) { toast("请先粘贴名单"); return; }
+    if (!parts.length) { toast("先粘贴名单"); return; }
     var existing = {}; state.people.forEach(function (p) { existing[p.name] = true; });
     var added = 0, skipped = 0;
     parts.forEach(function (name) {
@@ -721,7 +746,7 @@
     state.pairs = null; state.revealed = {}; state.single = {};
     save(); renderMembers();
     $("importText").value = "";
-    toast("已导入 " + added + " 人" + (skipped ? "，跳过 " + skipped + " 个重复" : ""));
+    toast("导入 " + added + " 人");
   }
   function removePerson(idx) {
     var removed = state.people[idx]; state.people.splice(idx, 1);
@@ -762,13 +787,13 @@
     updateDrawState();
   }
   function onCoupleTap(id) {
-    if (coupleOf(id)) { toast("「" + nameOf(id) + "」已有情侣，先解除再重选"); return; }
+    if (coupleOf(id)) { toast("「" + nameOf(id) + "」已有情侣"); return; }
     var at = coupleSel.indexOf(id);
     if (at >= 0) { coupleSel.splice(at, 1); renderCouples(); return; }
     coupleSel.push(id);
     if (coupleSel.length === 2) {
       state.couples.push([coupleSel[0], coupleSel[1]]);
-      toast("已组成情侣：" + nameOf(coupleSel[0]) + " ♥ " + nameOf(coupleSel[1]));
+      toast(nameOf(coupleSel[0]) + " ♥ " + nameOf(coupleSel[1]));
       coupleSel = []; state.pairs = null; state.revealed = {}; state.single = {}; save();
     }
     renderCouples();
@@ -779,8 +804,8 @@
     $("toStep3").disabled = !state.pairs;
     $("toStep4").disabled = !state.pairs;
     var msg = $("drawMsg");
-    if (!ok) { msg.innerHTML = '<div class="alert err">至少需要 2 名成员才能开奖。</div>'; }
-    else if (state.pairs) { msg.innerHTML = '<div class="alert ok">已开奖！点「下一步：看结果」查看分配。</div>'; }
+    if (!ok) { msg.innerHTML = '<div class="alert err">至少 2 人</div>'; }
+    else if (state.pairs) { msg.innerHTML = '<div class="alert ok">已开奖</div>'; }
     else { msg.innerHTML = ""; }
   }
   function pairOf(id) { if (!state.pairs) return null; for (var i = 0; i < state.pairs.length; i++) if (state.pairs[i].from === id) return state.pairs[i]; return null; }
@@ -789,12 +814,12 @@
     var msg = $("drawMsg");
     if (!res.ok) {
       state.pairs = null;
-      msg.innerHTML = '<div class="alert err"><b>无法开奖：</b>' + esc(res.reason || "请调整人数或情侣组合后再试。") + '</div>';
+      msg.innerHTML = '<div class="alert err">' + esc(res.reason || "调整人数或情侣后再试") + '</div>';
       save(); updateDrawState(); return;
     }
     function finish() {
       state.pairs = res.pairs; state.revealed = {}; state.single = {}; save();
-      msg.innerHTML = '<div class="alert ok">开奖成功！点「下一步：看结果」。</div>';
+      msg.innerHTML = '<div class="alert ok">已开奖</div>';
       updateDrawState();
       burst(window.innerWidth / 2, window.innerHeight * 0.32, 30);
       goStep(3);
@@ -827,14 +852,14 @@
   /* ---------- 步骤3 结果 ---------- */
   function renderPairs() {
     var box = $("pairs"); box.innerHTML = "";
-    if (!state.pairs) { box.innerHTML = '<div class="empty">还没有开奖结果。</div>'; return; }
+    if (!state.pairs) { box.innerHTML = '<div class="empty">未开奖</div>'; return; }
     state.people.forEach(function (p) {
       var pr = pairOf(p.id); var toId = pr ? pr.to : null; var revealed = !!state.revealed[p.id];
       var card = document.createElement("div"); card.className = "pair" + (revealed ? " revealed" : "");
       if (revealed) {
         card.innerHTML = '<div class="who">' + personHtml(p) + '</div><div class="arrow">送给 ↓</div><div class="to">' + personHtml(personOf(toId)) + '</div>';
       } else {
-        card.innerHTML = '<span class="lock">保密</span><div class="gift">🎁</div><div class="who">' + personHtml(p) + '</div><div class="tap">点我看送给谁</div>';
+        card.innerHTML = '<span class="lock">保密</span><div class="gift">🎁</div><div class="who">' + personHtml(p) + '</div><div class="tap">点我</div>';
         card.onclick = function () {
           var r = card.getBoundingClientRect();
           state.revealed[p.id] = true; save(); renderPairs();
@@ -875,9 +900,9 @@
       $("singleCard").innerHTML = '<div class="who">' + personHtml(personOf(singleShown)) + '</div><div class="arrow">送给 ↓</div><div class="to">' + personHtml(to) + '</div>';
     }
     var left = state.people.length - done;
-    $("singleHint").textContent = !state.pairs ? "还没有开奖结果。"
-      : (left > 0 ? "已开 " + done + " / " + state.people.length + " 人 · 结果只给本人看，看完点「下一位」。"
-        : "全员已开奖 🎉 去下一步合照、生成海报吧。");
+    $("singleHint").textContent = !state.pairs ? "未开奖"
+      : (left > 0 ? done + " / " + state.people.length
+        : "全员已开 🎉");
   }
   function singleDraw() {
     if (!singleSel || !state.pairs || singleShown) return;
@@ -891,7 +916,7 @@
     if (!singleShown) return;
     state.single[singleShown] = true; save();
     singleShown = null; singleSel = null; renderSingle();
-    toast("已盖住，换下一位");
+    toast("已盖住");
   }
 
   /* ---------- 步骤4 合照 · 海报 ---------- */
@@ -908,9 +933,9 @@
     var fr = $("photoFrame"); fr.innerHTML = "";
     if (posterMode === "photo" && photoData) {
       var im = document.createElement("img"); im.src = photoData; im.alt = "合照"; fr.appendChild(im);
-      $("photoHint").textContent = "已选合照，可重新选择。";
+      $("photoHint").textContent = "已选合照";
     } else if (posterMode === "photo") {
-      fr.innerHTML = '<div class="empty">还没有合照，点上面按钮选择 / 拍摄。</div>';
+      fr.innerHTML = '<div class="empty">先选照片</div>';
       $("photoHint").textContent = "";
     } else {
       var wall = document.createElement("div"); wall.className = "avatar-wall";
@@ -920,7 +945,7 @@
         wall.appendChild(cell);
       });
       fr.appendChild(wall);
-      $("photoHint").textContent = state.people.length ? ("云合照：" + state.people.length + " 位成员头像拼贴。") : "还没有成员。";
+      $("photoHint").textContent = state.people.length ? (state.people.length + " 人头像墙") : "先加成员";
     }
     $("modeCloud").classList.toggle("active", posterMode === "cloud");
     $("modePhoto").classList.toggle("active", posterMode === "photo");
@@ -1046,7 +1071,7 @@
       $("posterImg").src = url; $("posterDownload").href = url;
       $("posterBox").style.display = "";
       sfxPoster(); confettiRain(40);
-      toast("海报已生成，长按保存");
+      toast("长按保存");
       $("posterBox").scrollIntoView({ behavior: "smooth", block: "start" });
     }).catch(function () {
       toast("生成失败，请重试");
@@ -1306,7 +1331,7 @@
     if (!added) { toast(skipped ? "这些名字都已在名单里" : "没有可添加的名字"); return; }
     state.pairs = null; state.revealed = {}; state.single = {}; save(); renderMembers();
     $("ocrResult").style.display = "none"; $("ocrNames").innerHTML = ""; ocrStatus("");
-    toast("已添加 " + added + " 人" + (skipped ? "，跳过 " + skipped + " 个重复" : ""));
+    toast("添加 " + added + " 人");
   }
 
   /* ---------- 事件 ---------- */
@@ -1321,14 +1346,14 @@
   $("importToggleBtn").onclick = function () {
     var box = $("importBox"); var show = box.style.display === "none";
     box.style.display = show ? "block" : "none";
-    $("importToggleBtn").textContent = show ? "收起批量导入" : "批量导入名单";
+    $("importToggleBtn").textContent = show ? "收起" : "批量导入";
     if (show) $("importText").focus();
   };
   $("importBtn").onclick = importNames;
   $("ocrToggleBtn").onclick = function () {
     var box = $("ocrBox"); var show = box.style.display === "none";
     box.style.display = show ? "block" : "none";
-    $("ocrToggleBtn").textContent = show ? "收起截图识别" : "从微信截图识别";
+    $("ocrToggleBtn").textContent = show ? "收起" : "截图识别";
   };
   $("ocrPickBtn").onclick = function () { $("ocrFile").click(); };
   $("ocrFile").onchange = function () {
@@ -1349,12 +1374,14 @@
   $("drawBtn").onclick = doDraw;
   $("toStep3").onclick = function () { if (state.pairs) goStep(3); };
   $("backTo2").onclick = function () { goStep(2); };
-  $("hideAll").onclick = function () { state.revealed = {}; save(); renderPairs(); toast("已全部盖住"); };
+  $("hideAll").onclick = function () { state.revealed = {}; save(); renderPairs(); toast("已盖住"); };
   $("redraw").onclick = function () { goStep(2); doDraw(); };
   $("musicBtn").onclick = toggleSound;
   $("bgmPickBtn").onclick = function () { $("bgmFile").click(); };
   $("bgmFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; pickBgmFile(f); };
   $("bgmResetBtn").onclick = resetBgm;
+  $("appNetease").onclick = function () { openMusicApp("orpheus://", "https://music.163.com/m/applink"); };
+  $("appQQ").onclick = function () { openMusicApp("qqmusic://", "https://y.qq.com/"); };
   $("resModeSingle").onclick = function () { state.resMode = "single"; save(); singleShown = null; singleSel = null; renderResult(); };
   $("resModeList").onclick = function () { state.resMode = "list"; save(); singleShown = null; singleSel = null; renderResult(); };
   $("singleDraw").onclick = singleDraw;
@@ -1369,13 +1396,13 @@
   $("photoFile").onchange = function () {
     var f = this.files && this.files[0]; if (!f) return;
     var rd = new FileReader();
-    rd.onload = function () { photoData = rd.result; posterMode = "photo"; renderPhotoFrame(); toast("合照已选择"); };
+    rd.onload = function () { photoData = rd.result; posterMode = "photo"; renderPhotoFrame(); toast("已选合照"); };
     rd.readAsDataURL(f);
     this.value = "";
   };
   $("posterBtn").onclick = generatePoster;
   $("restart").onclick = function () {
-    if (!confirm("再来一局会清空当前成员和结果，确定吗？")) return;
+    if (!confirm("清空成员和结果，再来一局？")) return;
     state = { people: [], couples: [], pairs: null, revealed: {}, single: {}, resMode: state.resMode, step: 1 }; coupleSel = [];
     singleSel = null; singleShown = null;
     save(); renderMembers(); goStep(1);
