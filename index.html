@@ -215,6 +215,20 @@
   #wxGuide .wx-box { max-width: 260px; font-size: 17px; font-weight: 700; line-height: 1.7; }
   #wxGuide .wx-arrow { font-size: 40px; }
   #wxGuide .wx-sub { font-size: 13px; opacity: .8; font-weight: 400; margin-top: 6px; }
+  #bgmSheet { position: fixed; inset: 0; z-index: 98; background: rgba(0,0,0,.55); display: none; align-items: flex-end; justify-content: center; }
+  #bgmSheet.show { display: flex; }
+  #bgmSheet .sheet { width: 100%; max-width: 520px; background: var(--surface); color: var(--ink); border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+  #bgmSheet .sheet-head { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+  #bgmSheet .sheet-x { border: 0; background: var(--surface-2); color: var(--muted); width: 30px; height: 30px; border-radius: 999px; font-size: 15px; cursor: pointer; }
+  .bgm-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 2px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 14px; padding: 10px 14px; margin: 8px 0; cursor: pointer; font-family: inherit; }
+  .bgm-row.on { border-color: var(--accent); }
+  .bgm-row .em { font-size: 22px; }
+  .bgm-row .tt { flex: 1; min-width: 0; }
+  .bgm-row .tt b { display: block; font-size: 15px; }
+  .bgm-row .tt span { display: block; font-size: 12px; color: var(--muted); }
+  .bgm-row .dur { font-size: 12px; color: var(--muted); }
+  .bgm-row .ck { color: var(--accent); font-weight: 700; }
+  #bgmSheet .sheet-note { font-size: 12px; color: var(--muted); margin: 6px 2px 0; }
   .mode-row { gap: 8px; }
   .mode-btn.active { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
   .card .btn.ghost { color: var(--muted); border-color: var(--line); }
@@ -258,6 +272,7 @@
     </div>
     <div class="music-row">
       <button class="music-btn" id="musicBtn" aria-pressed="true" title="音乐开关">🔊</button>
+      <button class="music-btn" id="bgmSheetBtn" title="选背景音乐">🎼 选曲</button>
       <button class="music-btn" id="bgmPickBtn" title="选手机里的音频文件当 BGM">🎵 本机歌</button>
       <button class="music-btn" id="bgmResetBtn" style="display:none" title="恢复默认旋律">↺ 默认</button>
       <button class="music-btn" id="appNetease" title="打开网易云音乐放歌">网易云</button>
@@ -372,6 +387,11 @@
         <div class="hint" id="singleHint"></div>
       </div>
       <div id="wxGuide"><div class="wx-box"><div class="wx-arrow">⤴</div>点右上角「⋯」<br>选「在浏览器打开」<div class="wx-sub">即可唤起音乐 App · 点任意处关闭</div></div></div>
+      <div id="bgmSheet"><div class="sheet">
+        <div class="sheet-head">选背景音乐<button class="sheet-x" id="bgmSheetX" aria-label="关闭">✕</button></div>
+        <div id="bgmList"></div>
+        <p class="sheet-note">均为公有领域录音 · 首次播放后离线可用 · 也可用「本机歌」</p>
+      </div></div>
       <div id="listBox" style="display:none">
         <div class="pairs" id="pairs"></div>
         <div class="result-actions">
@@ -509,7 +529,7 @@
     if (nyeTimer) { clearInterval(nyeTimer); nyeTimer = null; }
     if (theme === "newyear") { $("nyeClock").style.display = "inline-flex"; tickNye(); nyeTimer = setInterval(tickNye, 1000); }
     else { $("nyeClock").style.display = "none"; }
-    if (bgmKind === "synth" && bgmEl && !bgmEl.paused && synthTheme !== "net" && synthTheme !== theme) playSynth();
+    if (bgmKind === "synth" && bgmEl && !bgmEl.paused && synthTheme !== theme && (synthTheme === null || synthTheme.indexOf("net:") !== 0 || !bgmTrackId)) playSynth();
     if (persist) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
   }
   function burst(x, y, count) {
@@ -534,7 +554,20 @@
   var soundOn = true; try { soundOn = localStorage.getItem(MUSIC_KEY) !== "0"; } catch (e) {}
   var audioCtx = null, sfxGain = null;
   var bgmEl = null, bgmKind = "synth", synthUrl = null, synthTheme = null, customUrl = null;
-  var NET_BGM = "./assets/bgm-newyear.mp3", netUrl = null, netPromise = null;
+  var BGM_TRACKS = [
+    { id: "carnival", em: "🎪", name: "马戏狂欢", desc: "欢快 · 开场热身", dur: "2:03", file: "./assets/bgm-carnival.mp3", title: "Belford's Carnival March", artist: "U.S. Navy Band（公有领域）" },
+    { id: "eagle", em: "🎺", name: "双鹰旗下", desc: "喜庆 · 进行曲", dur: "2:43", file: "./assets/bgm-doubleeagle.mp3", title: "Under the Double Eagle", artist: "U.S. Navy Band（公有领域）" },
+    { id: "xmas", em: "🔔", name: "圣诞欢铃", desc: "欢快 · 圣诞颂歌", dur: "0:53", file: "./assets/bgm-xmas.mp3", title: "We Wish You a Merry Christmas", artist: "U.S. Marine Band（公有领域）" },
+    { id: "newyear", em: "🕛", name: "友谊地久天长", desc: "抒情 · 跨年钟声", dur: "1:05", file: "./assets/bgm-newyear.mp3", title: "Auld Lang Syne", artist: "U.S. Navy Band（公有领域）" }
+  ];
+  var BGM_KEY = "xinyi-bgm-track";
+  var bgmTrackId = null; try { bgmTrackId = localStorage.getItem(BGM_KEY); } catch (e) {}
+  var netCache = {};
+  function curTrack() {
+    var id = bgmTrackId || (currentTheme() === "christmas" ? "xmas" : "carnival");
+    for (var i = 0; i < BGM_TRACKS.length; i++) if (BGM_TRACKS[i].id === id) return BGM_TRACKS[i];
+    return BGM_TRACKS[0];
+  }
   function ac() {
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     if (!audioCtx) audioCtx = new AC();
@@ -612,35 +645,71 @@
       navigator.mediaSession.setActionHandler("pause", function () { bgm().pause(); });
     } catch (e) {}
   }
-  /* 默认 BGM：网络跨年曲（公有领域录音），缓存后离线可用；失败回退本地合成旋律 */
-  function loadNet() {
-    if (!netPromise) netPromise = new Promise(function (res) {
+  /* 默认 BGM：公有领域录音曲库（🎼 选曲可切换），缓存后离线可用；失败回退本地合成旋律 */
+  function loadTrack(t) {
+    var e = netCache[t.id];
+    if (e && e.url) return Promise.resolve(e.url);
+    if (e && e.p) return e.p;
+    var p = new Promise(function (res) {
       var fromResp = function (r) { return r.blob().then(function (b) { res(URL.createObjectURL(b)); }); };
-      var netFetch = function () { return fetch(NET_BGM).then(function (r) { if (!r.ok) throw new Error("bgm http " + r.status); return fromResp(r); }); };
+      var netFetch = function () { return fetch(t.file).then(function (r) { if (!r.ok) throw new Error("bgm http " + r.status); return fromResp(r); }); };
       if ("caches" in window) {
         caches.open("xinyi-bgm").then(function (c) {
-          return c.match(NET_BGM).then(function (m) {
+          return c.match(t.file).then(function (m) {
             if (m) return fromResp(m);
-            return fetch(NET_BGM).then(function (r) { if (!r.ok) throw new Error("bgm http " + r.status); c.put(NET_BGM, r.clone()); return fromResp(r); });
+            return fetch(t.file).then(function (r) { if (!r.ok) throw new Error("bgm http " + r.status); c.put(t.file, r.clone()); return fromResp(r); });
           });
         }).catch(function () { res(null); });
       } else { netFetch().catch(function () { res(null); }); }
     });
-    return netPromise;
+    netCache[t.id] = { p: p };
+    p.then(function (u) { if (u) netCache[t.id].url = u; });
+    return p;
   }
   function playSynth() {
+    var t = curTrack();
     function go(url, title, artist, tag) {
       synthUrl = url; synthTheme = tag; bgmKind = "synth";
       var a = bgm(); a.src = url; a.volume = 0.9;
       mediaSession(title, artist);
       if (soundOn) a.play().catch(function () {});
     }
-    if (netUrl) { go(netUrl, "友谊地久天长 · 跨年", "U.S. Navy Band（公有领域）", "net"); return; }
-    loadNet().then(function (url) {
-      if (url) { netUrl = url; go(url, "友谊地久天长 · 跨年", "U.S. Navy Band（公有领域）", "net"); }
+    var cached = netCache[t.id] && netCache[t.id].url;
+    if (cached) { go(cached, t.name + " · " + t.title, t.artist, "net:" + t.id); return; }
+    loadTrack(t).then(function (url) {
+      if (url) go(url, t.name + " · " + t.title, t.artist, "net:" + t.id);
       else renderSynth(currentTheme(), function (u2) { if (u2) go(u2, "节日旋律", "心意盲盒", currentTheme()); });
     });
   }
+  function selectTrack(id) {
+    bgmTrackId = id;
+    try { localStorage.setItem(BGM_KEY, id); } catch (e) {}
+    if (bgmKind === "file") {
+      if (customUrl) { URL.revokeObjectURL(customUrl); customUrl = null; }
+      $("bgmResetBtn").style.display = "none";
+      $("bgmPickBtn").textContent = "🎵 本机歌";
+      $("bgmHint").style.display = "none";
+    }
+    bgmKind = "synth";
+    playSynth();
+    renderBgmList();
+    toast("已切换：" + curTrack().name);
+  }
+  function renderBgmList() {
+    var box = $("bgmList"); box.innerHTML = "";
+    var cur = bgmKind === "file" ? null : curTrack().id;
+    BGM_TRACKS.forEach(function (t) {
+      var b = document.createElement("button");
+      b.className = "bgm-row" + (t.id === cur ? " on" : "");
+      b.innerHTML = '<span class="em">' + t.em + '</span><span class="tt"><b></b><span></span></span><span class="dur">' + t.dur + '</span><span class="ck">' + (t.id === cur ? "✓" : "") + '</span>';
+      b.querySelector("b").textContent = t.name;
+      b.querySelector(".tt span").textContent = t.desc;
+      b.onclick = function () { selectTrack(t.id); closeBgmSheet(); };
+      box.appendChild(b);
+    });
+  }
+  function openBgmSheet() { renderBgmList(); $("bgmSheet").classList.add("show"); }
+  function closeBgmSheet() { $("bgmSheet").classList.remove("show"); }
   function startMusic() { if (bgmKind === "synth") playSynth(); }
   function stopMusic() { if (bgmKind === "synth" && bgmEl) bgmEl.pause(); }
   function ensureSound() {
@@ -1485,6 +1554,9 @@
   $("bgmPickBtn").onclick = function () { $("bgmFile").click(); };
   $("bgmFile").onchange = function () { var f = this.files && this.files[0]; this.value = ""; pickBgmFile(f); };
   $("bgmResetBtn").onclick = resetBgm;
+  $("bgmSheetBtn").onclick = openBgmSheet;
+  $("bgmSheetX").onclick = closeBgmSheet;
+  $("bgmSheet").onclick = function (e) { if (e.target === this) closeBgmSheet(); };
   $("appNetease").onclick = function () { openMusicApp("netease"); };
   $("appQQ").onclick = function () { openMusicApp("qq"); };
   $("wxGuide").onclick = function () { this.classList.remove("show"); };
