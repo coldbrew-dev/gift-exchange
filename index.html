@@ -185,13 +185,37 @@
   footer { text-align: center; color: var(--head-muted); font-size: 12px; margin-top: 24px; }
   .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(20px); background: #2b2118; color: #fff; padding: 11px 18px; border-radius: 12px; font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 99; max-width: 86%; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .music-btn { margin: 10px auto 0; display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--head-muted); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+  .music-btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  .mode-row { gap: 8px; }
+  .mode-btn.active { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
+  .photo-frame { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface-2); min-height: 180px; }
+  .photo-frame > img { width: 100%; display: block; max-height: 320px; object-fit: cover; }
+  .avatar-wall { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px; }
+  .avatar-wall .cell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .avatar-wall .ava { width: 52px; height: 52px; font-size: 20px; }
+  .avatar-wall .nm { font-size: 12px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .poster-img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; margin-top: 12px; }
+  .hint.center { text-align: center; }
+  .ceremony { position: fixed; inset: 0; background: rgba(20, 12, 6, .55); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; z-index: 95; }
+  .ceremony.show { display: flex; }
+  .ceremony .gift { font-size: 84px; animation: giftshake .5s ease-in-out infinite; }
+  .ceremony .count { font-size: 72px; font-weight: 800; color: #fff; text-shadow: 0 4px 18px rgba(0,0,0,.4); }
+  @keyframes giftshake { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.12); } }
+  .rain-p { position: fixed; top: -24px; width: 10px; height: 16px; z-index: 96; pointer-events: none; animation: rainfall linear forwards; }
+  @keyframes rainfall { to { transform: translateY(112vh) rotate(720deg); } }
   @media (max-width: 360px) { .pairs { grid-template-columns: 1fr; } .brand { font-size: 28px; } }
-  @media (prefers-reduced-motion: reduce) { .flake,.confetti,.spark,.lantern { animation: none !important; } .burst-p { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .flake,.confetti,.spark,.lantern { animation: none !important; } .burst-p { transition: none !important; } .ceremony .gift { animation: none !important; } .rain-p { animation: none !important; display: none; } }
 </style>
 </head>
 <body>
 <div class="ambient" id="ambient" aria-hidden="true"></div>
 <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
+<div class="ceremony" id="ceremony" aria-hidden="true">
+  <div class="gift">🎁</div>
+  <div class="count" id="ceremonyCount">3</div>
+</div>
 <div class="wrap">
   <header>
     <h1 class="brand">心意盲盒</h1>
@@ -202,6 +226,7 @@
       <button class="theme-chip" data-t="newyear"><span class="swatch" style="background:linear-gradient(135deg,#22345e,#e3b74e)"></span>元旦</button>
       <button class="theme-chip" data-t="spring"><span class="swatch" style="background:linear-gradient(135deg,#a52222,#e6b422)"></span>春节</button>
     </div>
+    <button class="music-btn" id="musicBtn" aria-pressed="true">🔊 音乐开</button>
   </header>
 
   <div class="steps" id="steps">
@@ -210,6 +235,8 @@
     <div class="step" data-step="2"><span class="dot">2</span>情侣·开奖</div>
     <div class="step"><span class="bar"></span></div>
     <div class="step" data-step="3"><span class="dot">3</span>看结果</div>
+    <div class="step"><span class="bar"></span></div>
+    <div class="step" data-step="4"><span class="dot">4</span>合照·海报</div>
   </div>
 
   <!-- 步骤 1：成员 -->
@@ -297,10 +324,49 @@
         <button class="btn ghost" id="hideAll">全部盖住</button>
         <button class="btn ghost" id="redraw">重新开奖</button>
       </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn block gold" id="toStep4">下一步：合照 · 生成海报</button>
+      </div>
     </div>
     <div class="nav">
       <button class="btn ghost" id="backTo2">上一步</button>
       <button class="btn" id="restart">再来一局</button>
+    </div>
+  </section>
+
+  <!-- 步骤 4：合照 · 海报 -->
+  <section class="panel" id="panel4">
+    <div class="card">
+      <h2>大家合照</h2>
+      <p class="desc">拍一张 / 选一张大家的合照，或直接用全员头像拼一张「云合照」，生成纪念海报。</p>
+      <div class="row mode-row">
+        <button class="btn ghost mode-btn active" id="modeCloud">云合照（头像墙）</button>
+        <button class="btn ghost mode-btn" id="modePhoto">上传 / 拍摄合照</button>
+      </div>
+      <input type="file" id="photoFile" accept="image/*" style="display:none" />
+      <div class="row" id="photoPickRow" style="display:none;margin-top:10px">
+        <button class="btn ghost block" id="photoPickBtn">选择 / 拍摄合照</button>
+      </div>
+      <div class="photo-frame" id="photoFrame"></div>
+      <div class="hint" id="photoHint"></div>
+    </div>
+    <div class="card">
+      <h2>生成海报</h2>
+      <label class="field" for="posterTitle">海报标题</label>
+      <input type="text" id="posterTitle" maxlength="20" placeholder="心意盲盒 · 礼物互抽" />
+      <label class="check"><input type="checkbox" id="posterPairs" checked /> 包含配对结果（分享会公开谁送谁）</label>
+      <div class="row" style="margin-top:12px">
+        <button class="btn block gold" id="posterBtn">生成海报</button>
+      </div>
+      <div id="posterBox" style="display:none">
+        <img id="posterImg" class="poster-img" alt="纪念海报" />
+        <p class="hint center">长按图片保存，或点下面按钮下载。</p>
+        <div class="row"><a class="btn block" id="posterDownload" download="xinyi-poster.png">下载海报</a></div>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn ghost" id="backTo3">上一步</button>
+      <button class="btn" id="backTo3b">看结果</button>
     </div>
   </section>
 
@@ -392,16 +458,135 @@
     }
   }
 
+  /* ---------- 音频：BGM + 音效（WebAudio 本机合成，无外部资源） ---------- */
+  var MUSIC_KEY = "xinyi-music";
+  var soundOn = true; try { soundOn = localStorage.getItem(MUSIC_KEY) !== "0"; } catch (e) {}
+  var audioCtx = null, sfxGain = null, musicGain = null, musicTimer = null, nextNoteTime = 0, noteIdx = 0;
+  function ac() {
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function midi(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function bell(freq, t, dur, vol, dest, type) {
+    var c = audioCtx; if (!c) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || c.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+    var o2 = c.createOscillator(), g2 = c.createGain();
+    o2.type = "sine"; o2.frequency.value = freq * 2;
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.02);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.7);
+    o2.connect(g2); g2.connect(dest || c.destination);
+    o2.start(t); o2.stop(t + dur + 0.05);
+  }
+  /* 铃铛/八音盒音色的节日旋律（midi + 八分音符拍数），循环播放 */
+  var MELODY_FEST = [
+    [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1], [62, 1], [64, 4],
+    [65, 1], [65, 1], [65, 1], [65, 1], [65, 1], [64, 1], [64, 1], [64, 1], [64, 1], [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2],
+    [64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1], [62, 1], [64, 4],
+    [65, 1], [65, 1], [65, 1], [65, 1], [65, 1], [64, 1], [64, 1], [64, 1], [67, 1], [67, 1], [65, 1], [62, 1], [60, 4]
+  ];
+  var MELODY_SPRING = [
+    [60, 1], [62, 1], [64, 1], [67, 1], [69, 2], [67, 1], [64, 1], [62, 1], [60, 2], [57, 1], [60, 1],
+    [62, 1], [64, 2], [62, 1], [60, 1], [57, 1], [60, 3], [0, 1],
+    [69, 1], [67, 1], [64, 1], [62, 1], [60, 2], [62, 1], [64, 1], [67, 1], [64, 2], [62, 1], [60, 1], [57, 1], [60, 3], [0, 1]
+  ];
+  function scheduleMusic() {
+    var c = audioCtx; if (!c || !soundOn || !musicGain) return;
+    var seq = currentTheme() === "spring" ? MELODY_SPRING : MELODY_FEST, eighth = 0.28;
+    while (nextNoteTime < c.currentTime + 0.6) {
+      var n = seq[noteIdx % seq.length], dur = n[1] * eighth;
+      if (n[0] > 0) bell(midi(n[0]), nextNoteTime, Math.max(0.32, dur * 1.7), 0.5, musicGain);
+      nextNoteTime += dur; noteIdx++;
+    }
+  }
+  function startMusic() {
+    var c = ac(); if (!c || musicGain) return;
+    musicGain = c.createGain(); musicGain.gain.value = 0.16; musicGain.connect(c.destination);
+    nextNoteTime = c.currentTime + 0.05; noteIdx = 0;
+    scheduleMusic(); musicTimer = setInterval(scheduleMusic, 150);
+  }
+  function stopMusic() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    if (musicGain && audioCtx) {
+      var g = musicGain; musicGain = null;
+      g.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+      setTimeout(function () { try { g.disconnect(); } catch (e) {} }, 400);
+    }
+  }
+  function ensureSound() {
+    if (!soundOn) return null;
+    var c = ac(); if (!c) return null;
+    if (!sfxGain) { sfxGain = c.createGain(); sfxGain.gain.value = 0.7; sfxGain.connect(c.destination); }
+    if (!musicTimer) startMusic();
+    return c;
+  }
+  function sfxDrum() {
+    var c = ensureSound(); if (!c) return; var t = c.currentTime;
+    for (var i = 0; i < 16; i++) bell(150 + i * 7, t + i * 0.055, 0.09, 0.5, sfxGain, "triangle");
+  }
+  function sfxTada() {
+    var c = ensureSound(); if (!c) return; var t = c.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { bell(f, t + i * 0.06, 0.9, 0.5, sfxGain); });
+  }
+  function sfxReveal() {
+    var c = ensureSound(); if (!c) return; var t = c.currentTime;
+    bell(880, t, 0.3, 0.5, sfxGain); bell(1318.5, t + 0.08, 0.35, 0.4, sfxGain);
+  }
+  function sfxPoster() {
+    var c = ensureSound(); if (!c) return; var t = c.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { bell(f, t + i * 0.07, 0.6, 0.45, sfxGain); });
+  }
+  function updateMusicBtn() {
+    var b = $("musicBtn");
+    b.textContent = soundOn ? "🔊 音乐开" : "🔇 音乐关";
+    b.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  }
+  function toggleSound() {
+    soundOn = !soundOn;
+    try { localStorage.setItem(MUSIC_KEY, soundOn ? "1" : "0"); } catch (e) {}
+    updateMusicBtn();
+    if (soundOn) { ensureSound(); toast("音乐已开启"); } else { stopMusic(); toast("音乐已关闭"); }
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!audioCtx) return;
+    if (document.hidden) { audioCtx.suspend(); } else if (soundOn) { audioCtx.resume(); }
+  });
+  /* 全屏彩带雨（开奖 / 生成海报时） */
+  function confettiRain(n) {
+    if (reduceMotion) return;
+    var colors = BURST_COLORS[currentTheme()] || BURST_COLORS.daily;
+    var layer = $("burstLayer");
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement("span"); p.className = "rain-p";
+      p.style.left = rand(0, 100) + "%"; p.style.background = colors[i % colors.length];
+      p.style.width = rand(6, 12).toFixed(0) + "px"; p.style.height = rand(8, 16).toFixed(0) + "px";
+      if (i % 3 === 0) p.style.borderRadius = "50%";
+      p.style.animationDuration = rand(1.5, 2.6).toFixed(2) + "s";
+      p.style.animationDelay = rand(0, 0.5).toFixed(2) + "s";
+      layer.appendChild(p);
+      (function (node) { setTimeout(function () { node.remove(); }, 3400); })(p);
+    }
+  }
+
   /* ---------- 步骤 ---------- */
   function goStep(n) {
     state.step = n; save();
-    for (var i = 1; i <= 3; i++) $("panel" + i).classList.toggle("show", i === n);
+    for (var i = 1; i <= 4; i++) $("panel" + i).classList.toggle("show", i === n);
     var steps = document.querySelectorAll(".step[data-step]");
     for (var j = 0; j < steps.length; j++) { var s = +steps[j].getAttribute("data-step");
       steps[j].classList.toggle("active", s === n); steps[j].classList.toggle("done", s < n); }
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (n === 2) renderCouples();
     if (n === 3) renderPairs();
+    if (n === 4) { renderPhotoFrame(); if (!$("posterTitle").value) $("posterTitle").value = POSTER_TITLE[currentTheme()] || POSTER_TITLE.daily; }
   }
 
   /* ---------- 步骤1 成员 ---------- */
@@ -498,6 +683,7 @@
     var ok = state.people.length >= 2;
     $("drawBtn").disabled = !ok;
     $("toStep3").disabled = !state.pairs;
+    $("toStep4").disabled = !state.pairs;
     var msg = $("drawMsg");
     if (!ok) { msg.innerHTML = '<div class="alert err">至少需要 2 名成员才能开奖。</div>'; }
     else if (state.pairs) { msg.innerHTML = '<div class="alert ok">已开奖！点「下一步：看结果」查看分配。</div>'; }
@@ -512,10 +698,33 @@
       msg.innerHTML = '<div class="alert err"><b>无法开奖：</b>' + esc(res.reason || "请调整人数或情侣组合后再试。") + '</div>';
       save(); updateDrawState(); return;
     }
-    state.pairs = res.pairs; state.revealed = {}; save();
-    msg.innerHTML = '<div class="alert ok">开奖成功！点「下一步：看结果」。</div>';
-    updateDrawState();
-    burst(window.innerWidth / 2, window.innerHeight * 0.32, 30);
+    function finish() {
+      state.pairs = res.pairs; state.revealed = {}; save();
+      msg.innerHTML = '<div class="alert ok">开奖成功！点「下一步：看结果」。</div>';
+      updateDrawState();
+      burst(window.innerWidth / 2, window.innerHeight * 0.32, 30);
+      goStep(3);
+    }
+    if (reduceMotion) { finish(); return; }
+    /* 开奖仪式：鼓点 + 3-2-1 倒计时 + 彩带雨 */
+    ensureSound(); sfxDrum();
+    var btn = $("drawBtn"); btn.disabled = true;
+    var ov = $("ceremony"), cnt = $("ceremonyCount");
+    ov.classList.add("show");
+    var seq = ["3", "2", "1", "🎉"], i = 0;
+    cnt.textContent = seq[0];
+    var iv = setInterval(function () {
+      i++;
+      if (i < seq.length) {
+        cnt.textContent = seq[i];
+        if (i === seq.length - 1) { sfxTada(); confettiRain(70); }
+      } else {
+        clearInterval(iv);
+        ov.classList.remove("show");
+        btn.disabled = false;
+        finish();
+      }
+    }, 620);
   }
 
   /* ---------- 步骤3 结果 ---------- */
@@ -532,10 +741,170 @@
         card.onclick = function () {
           var r = card.getBoundingClientRect();
           state.revealed[p.id] = true; save(); renderPairs();
+          sfxReveal();
           burst(r.left + r.width / 2, r.top + r.height / 2, 18);
         };
       }
       box.appendChild(card);
+    });
+  }
+
+  /* ---------- 步骤4 合照 · 海报 ---------- */
+  var POSTER_FONT = '-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif';
+  var POSTER_TITLE = { daily: "心意盲盒 · 礼物互抽", christmas: "圣诞礼物互抽", newyear: "元旦礼物互抽", spring: "新春礼物互抽" };
+  var POSTER_BG = {
+    daily: ["#fff1e0", "#ffe2c8", "#33261c", "#97826f", "#c22a4a"],
+    christmas: ["#0d2b20", "#16402e", "#fff6e8", "#bcd6c4", "#e0a43c"],
+    newyear: ["#101a33", "#22345e", "#fff6e8", "#b9c4de", "#e3b74e"],
+    spring: ["#7c1414", "#a52222", "#fff6e8", "#f0c9b0", "#e6b422"]
+  };
+  var photoData = null, posterMode = "cloud", posterBusy = false;
+  function renderPhotoFrame() {
+    var fr = $("photoFrame"); fr.innerHTML = "";
+    if (posterMode === "photo" && photoData) {
+      var im = document.createElement("img"); im.src = photoData; im.alt = "合照"; fr.appendChild(im);
+      $("photoHint").textContent = "已选合照，可重新选择。";
+    } else if (posterMode === "photo") {
+      fr.innerHTML = '<div class="empty">还没有合照，点上面按钮选择 / 拍摄。</div>';
+      $("photoHint").textContent = "";
+    } else {
+      var wall = document.createElement("div"); wall.className = "avatar-wall";
+      state.people.forEach(function (p) {
+        var cell = document.createElement("div"); cell.className = "cell";
+        cell.innerHTML = avaHtml(p) + '<span class="nm">' + esc(p.name) + '</span>';
+        wall.appendChild(cell);
+      });
+      fr.appendChild(wall);
+      $("photoHint").textContent = state.people.length ? ("云合照：" + state.people.length + " 位成员头像拼贴。") : "还没有成员。";
+    }
+    $("modeCloud").classList.toggle("active", posterMode === "cloud");
+    $("modePhoto").classList.toggle("active", posterMode === "photo");
+    $("photoPickRow").style.display = posterMode === "photo" ? "" : "none";
+  }
+  function loadImg(src) {
+    return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = src; });
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function drawAvatar(ctx, img, ch, cx, cy, r, accent) {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+    if (img) { ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2); }
+    else {
+      ctx.fillStyle = accent; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.fillStyle = "#fff"; ctx.font = "bold " + Math.round(r) + "px " + POSTER_FONT;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ch, cx, cy + 2);
+    }
+    ctx.restore();
+  }
+  function fitText(ctx, text, max) {
+    if (ctx.measureText(text).width <= max) return text;
+    while (text.length && ctx.measureText(text + "…").width > max) text = text.slice(0, -1);
+    return text + "…";
+  }
+  function generatePoster() {
+    if (posterBusy) return;
+    if (!state.people.length) { toast("先添加成员再生成海报"); return; }
+    posterBusy = true; $("posterBtn").disabled = true; $("posterBtn").textContent = "生成中…";
+    var includePairs = $("posterPairs").checked && !!state.pairs;
+    var title = $("posterTitle").value.trim() || POSTER_TITLE[currentTheme()];
+    var usePhoto = posterMode === "photo" && !!photoData;
+    var srcs = [];
+    if (usePhoto) srcs.push(photoData);
+    state.people.forEach(function (p) { if (p.avatar) srcs.push(p.avatar); });
+    Promise.all(srcs.map(loadImg)).then(function (imgs) {
+      var photoImg = usePhoto ? imgs[0] : null;
+      var avaMap = {}, k = usePhoto ? 1 : 0;
+      state.people.forEach(function (p) { if (p.avatar) avaMap[p.id] = imgs[k++]; });
+      var W = 1080, H = 1920;
+      var c = document.createElement("canvas"); c.width = W; c.height = H;
+      var ctx = c.getContext("2d");
+      var bg = POSTER_BG[currentTheme()] || POSTER_BG.daily;
+      var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 0.10; ctx.fillStyle = bg[4];
+      for (var d = 0; d < 46; d++) { ctx.beginPath(); ctx.arc((d * 137.5) % W, (d * 89.3) % H, 3 + (d % 4) * 2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      var now = new Date();
+      var dateStr = now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日";
+      ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = bg[2]; ctx.font = "bold 80px " + POSTER_FONT;
+      ctx.fillText(fitText(ctx, title, W - 160), W / 2, 150);
+      ctx.fillStyle = bg[3]; ctx.font = "38px " + POSTER_FONT;
+      ctx.fillText(dateStr + " · " + state.people.length + " 人参与", W / 2, 215);
+      /* 合照区 */
+      var px = 70, py = 270, pw = W - 140, ph = 760;
+      ctx.save(); rr(ctx, px, py, pw, ph, 28); ctx.clip();
+      if (photoImg) {
+        var sc = Math.max(pw / photoImg.width, ph / photoImg.height);
+        var dw = photoImg.width * sc, dh = photoImg.height * sc;
+        ctx.drawImage(photoImg, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
+      } else {
+        ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.fillRect(px, py, pw, ph);
+        var cols = 4, rows = Math.ceil(state.people.length / cols);
+        var cw = pw / cols, chh = ph / rows;
+        state.people.forEach(function (p, i) {
+          var col = i % cols, row = Math.floor(i / cols);
+          var cx = px + cw * (col + 0.5), cy = py + chh * row + chh * 0.42;
+          var r = Math.min(cw, chh) * 0.30;
+          drawAvatar(ctx, avaMap[p.id] || null, p.name.charAt(0), cx, cy, r, bg[4]);
+          ctx.fillStyle = bg[2]; ctx.font = "30px " + POSTER_FONT; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+          ctx.fillText(fitText(ctx, p.name, cw - 16), cx, cy + r + 40);
+        });
+      }
+      ctx.restore();
+      ctx.strokeStyle = bg[4]; ctx.globalAlpha = 0.55; ctx.lineWidth = 3; rr(ctx, px, py, pw, ph, 28); ctx.stroke(); ctx.globalAlpha = 1;
+      /* 名单 / 配对 */
+      var y = py + ph + 70;
+      ctx.fillStyle = bg[2]; ctx.font = "bold 44px " + POSTER_FONT; ctx.textAlign = "center";
+      ctx.fillText(includePairs ? "礼物去向" : "参与成员", W / 2, y);
+      var n = state.people.length;
+      if (includePairs) {
+        var rowH = Math.min(58, 640 / n);
+        state.people.forEach(function (p, i) {
+          var pr = pairOf(p.id); var to = pr ? personOf(pr.to) : null;
+          var yy = y + 56 + i * rowH + rowH / 2;
+          var r = 22;
+          drawAvatar(ctx, avaMap[p.id] || null, p.name.charAt(0), px + r, yy, r, bg[4]);
+          ctx.fillStyle = bg[2]; ctx.font = "34px " + POSTER_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          ctx.fillText(fitText(ctx, p.name, 260), px + r * 2 + 12, yy);
+          ctx.fillStyle = bg[4]; ctx.font = "34px " + POSTER_FONT;
+          ctx.fillText("→", px + 300, yy);
+          if (to) {
+            drawAvatar(ctx, avaMap[to.id] || null, to.name.charAt(0), px + 360 + r, yy, r, bg[4]);
+            ctx.fillStyle = bg[2]; ctx.font = "34px " + POSTER_FONT;
+            ctx.fillText(fitText(ctx, to.name, 260), px + 360 + r * 2 + 12, yy);
+          }
+        });
+      } else {
+        var cols2 = 3, rows2 = Math.ceil(n / cols2), cw2 = (W - 140) / cols2;
+        var rowH2 = Math.min(72, 640 / rows2);
+        state.people.forEach(function (p, i) {
+          var col = i % cols2, row = Math.floor(i / cols2);
+          var cx = px + cw2 * (col + 0.5), yy = y + 56 + row * rowH2 + rowH2 / 2;
+          drawAvatar(ctx, avaMap[p.id] || null, p.name.charAt(0), cx - 60, yy, 22, bg[4]);
+          ctx.fillStyle = bg[2]; ctx.font = "34px " + POSTER_FONT; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          ctx.fillText(fitText(ctx, p.name, cw2 - 100), cx - 30, yy);
+        });
+      }
+      ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = bg[3]; ctx.font = "34px " + POSTER_FONT;
+      ctx.fillText("心意盲盒 · 礼物互抽", W / 2, H - 96);
+      ctx.globalAlpha = 0.8; ctx.font = "30px " + POSTER_FONT;
+      ctx.fillText("不抽自己 · 情侣不互抽 · 每人送一份收一份", W / 2, H - 44);
+      ctx.globalAlpha = 1;
+      var url = c.toDataURL("image/png");
+      $("posterImg").src = url; $("posterDownload").href = url;
+      $("posterBox").style.display = "";
+      sfxPoster(); confettiRain(40);
+      toast("海报已生成，长按保存");
+      $("posterBox").scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function () {
+      toast("生成失败，请重试");
+    }).then(function () {
+      posterBusy = false; $("posterBtn").disabled = false; $("posterBtn").textContent = "生成海报";
     });
   }
 
@@ -834,7 +1203,22 @@
   $("toStep3").onclick = function () { if (state.pairs) goStep(3); };
   $("backTo2").onclick = function () { goStep(2); };
   $("hideAll").onclick = function () { state.revealed = {}; save(); renderPairs(); toast("已全部盖住"); };
-  $("redraw").onclick = function () { goStep(2); doDraw(); if (state.pairs) goStep(3); };
+  $("redraw").onclick = function () { goStep(2); doDraw(); };
+  $("musicBtn").onclick = toggleSound;
+  $("toStep4").onclick = function () { goStep(4); };
+  $("backTo3").onclick = function () { goStep(3); };
+  $("backTo3b").onclick = function () { goStep(3); };
+  $("modeCloud").onclick = function () { posterMode = "cloud"; renderPhotoFrame(); };
+  $("modePhoto").onclick = function () { posterMode = "photo"; renderPhotoFrame(); };
+  $("photoPickBtn").onclick = function () { $("photoFile").click(); };
+  $("photoFile").onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { photoData = rd.result; posterMode = "photo"; renderPhotoFrame(); toast("合照已选择"); };
+    rd.readAsDataURL(f);
+    this.value = "";
+  };
+  $("posterBtn").onclick = generatePoster;
   $("restart").onclick = function () {
     if (!confirm("再来一局会清空当前成员和结果，确定吗？")) return;
     state = { people: [], couples: [], pairs: null, revealed: {}, step: 1 }; coupleSel = [];
@@ -849,6 +1233,7 @@
   load();
   var savedTheme = "daily"; try { savedTheme = localStorage.getItem(THEME_KEY) || "daily"; } catch (e) {}
   applyTheme(savedTheme, false);
+  updateMusicBtn();
   renderMembers();
   goStep(state.pairs ? 3 : state.step);
 })();
