@@ -260,11 +260,33 @@
   .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin-top: 10px; }
   .poster-img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; margin-top: 12px; }
   .hint.center { text-align: center; }
-  /* 全屏祈愿仪式：夜空星海 → 直线斜落的金色流星（长尾 + 星屑）→ 星芒爆闪 → 翻牌（抽卡式） */
+  /* 开奖仪式：启动/进入 = 洗牌轻动画；真实开奖 = 原神「十连出金」原版视频 → 闪白翻牌 */
   #gacha { position: fixed; inset: 0; z-index: 97; display: none; overflow: hidden; background: #04050d; opacity: 0; transition: opacity .26s ease; --tier:#ffd76a; --tier-glow:rgba(255,200,90,.65); --tier-ink:#a86a08; }
   #gacha.show { display: block; opacity: 1; }
   #gacha.out { opacity: 0; transition: opacity .34s ease; }
-  #gachaSky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #gacha.shuffle { background: radial-gradient(120% 80% at 50% 46%, #2a3768 0%, #121a38 55%, #05070f 100%); }
+  .g-shuffle { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; }
+  #gacha.shuffle .g-shuffle { display: flex; }
+  .g-shuffle i { position: absolute; left: 50%; top: 50%; width: 88px; height: 124px; margin: -62px 0 0 -44px; border-radius: 14px; border: 1.5px solid rgba(255,215,106,.62); background: linear-gradient(160deg, #2a3766 0%, #162045 55%, #0c1230 100%); box-shadow: 0 14px 30px rgba(0,0,0,.5), 0 0 20px rgba(255,215,106,.2); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 30px; opacity: 0; will-change: transform, opacity; }
+  .g-shuffle i::after { content: "🎁"; filter: drop-shadow(0 0 8px rgba(255,215,106,.55)); }
+  #gacha.shuffle .g-shuffle i { animation-name: g-shuffle-card; animation-duration: .6s; animation-timing-function: cubic-bezier(.22,.9,.3,1); animation-fill-mode: both; }
+  .g-shuffle i:nth-child(1) { --sx:-104px; --sr:-15deg; --dx:-4px; --dy:3px; --dr:-5deg; animation-delay:0ms; }
+  .g-shuffle i:nth-child(2) { --sx:104px; --sr:15deg; --dx:5px; --dy:-2px; --dr:4deg; animation-delay:70ms; }
+  .g-shuffle i:nth-child(3) { --sx:-104px; --sr:-13deg; --dx:-3px; --dy:-4px; --dr:-3deg; animation-delay:140ms; }
+  .g-shuffle i:nth-child(4) { --sx:104px; --sr:13deg; --dx:4px; --dy:3px; --dr:5deg; animation-delay:210ms; }
+  .g-shuffle i:nth-child(5) { --sx:-104px; --sr:-11deg; --dx:-2px; --dy:2px; --dr:-2deg; animation-delay:280ms; }
+  .g-shuffle i:nth-child(6) { --sx:104px; --sr:11deg; --dx:3px; --dy:-3px; --dr:3deg; animation-delay:350ms; }
+  .g-shuffle i:nth-child(7) { --sx:-104px; --sr:-9deg; --dx:-1px; --dy:0px; --dr:-1deg; animation-delay:420ms; }
+  .g-shuffle i:nth-child(8) { --sx:104px; --sr:9deg; --dx:2px; --dy:1px; --dr:2deg; animation-delay:490ms; }
+  @keyframes g-shuffle-card {
+    0% { opacity: 0; transform: translate(var(--sx), 26px) rotate(var(--sr)) scale(.82); }
+    20% { opacity: 1; transform: translate(var(--sx), 0) rotate(var(--sr)) scale(1); }
+    60% { opacity: 1; transform: translate(calc(var(--dx) * -3), -28px) rotate(calc(var(--sr) * -.35)) scale(1.06); }
+    100% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--dr)) scale(1); }
+  }
+  .g-video { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(120% 80% at 50% 48%, #26376e 0%, #0d1530 62%, #05070f 100%); }
+  #gacha.video .g-video { display: flex; }
+  #gachaVideo { width: 100%; height: 100%; display: block; object-fit: contain; background: transparent; }
   #gacha .g-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   #gacha.shake .g-stage { animation: g-shake .45s linear; }
   @keyframes g-shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-7px,4px); } 40% { transform: translate(6px,-5px); } 60% { transform: translate(-5px,-3px); } 80% { transform: translate(4px,3px); } }
@@ -298,20 +320,24 @@
   @keyframes g-pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
   .g-cta { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); border: 0; border-radius: 999px; padding: 13px 34px; font-size: 16px; font-weight: 700; font-family: inherit; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 8px 26px rgba(0,0,0,.4); cursor: pointer; display: none; }
   #gacha.reveal .g-cta { display: block; animation: g-pop .5s cubic-bezier(.2,1.4,.3,1) .5s backwards; }
-  .g-skip { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; color: rgba(255,255,255,.65); font-size: 13px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-family: inherit; z-index: 2; }
+  .g-skip { position: absolute; right: 14px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 4; min-width: 96px; min-height: 46px; padding: 11px 20px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #ffe08a, #f0a92e); color: #2a1c05; font-size: 16px; font-weight: 800; font-family: inherit; letter-spacing: 1px; box-shadow: 0 8px 24px rgba(0,0,0,.55), 0 0 0 2px rgba(255,255,255,.18); cursor: pointer; }
+  .g-skip:active { transform: scale(.96); }
   #gacha.reveal .g-skip { display: none; }
   .rain-p { position: fixed; top: -24px; width: 10px; height: 16px; z-index: 96; pointer-events: none; animation: rainfall linear forwards; }
   @keyframes rainfall { to { transform: translateY(112vh) rotate(720deg); } }
   @media (max-width: 420px) { .steps { gap: 4px; } .step { font-size: 12px; gap: 4px; } .step .bar { width: 10px; } .step .dot { width: 20px; height: 20px; } }
   @media (max-width: 360px) { .pairs { grid-template-columns: 1fr; } .brand { font-size: 28px; } }
-  @media (prefers-reduced-motion: reduce) { .flake,.confetti,.spark,.lantern,.star { animation: none !important; } .burst-p { transition: none !important; } .rain-p { animation: none !important; display: none; } .g-rays,.g-back .seal,.g-front .gift,.g-front::after { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .flake,.confetti,.spark,.lantern,.star { animation: none !important; } .burst-p { transition: none !important; } .rain-p { animation: none !important; display: none; } .g-shuffle i,.g-rays,.g-back .seal,.g-front .gift,.g-front::after { animation: none !important; } }
 </style>
 </head>
 <body>
 <div class="ambient" id="ambient" aria-hidden="true"></div>
 <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
 <div id="gacha" aria-hidden="true">
-  <canvas id="gachaSky"></canvas>
+  <div class="g-shuffle" id="gachaShuffle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="g-video" id="gachaVideoWrap" aria-hidden="true">
+    <video id="gachaVideo" src="./assets/wish-gold.mp4" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+  </div>
   <div class="g-stage">
     <div class="g-cardwrap"><div class="g-rays"></div>
       <div class="g-card" id="gachaCard"><div class="gc-inner">
@@ -1155,426 +1181,43 @@
     var btn = $("drawBtn"); btn.disabled = true;
     openGacha({ countdown: true, onDone: function () { btn.disabled = false; finish(); } });
   }
-  /* ---------- 全屏祈愿仪式：夜空星海 → 直线斜落的金色流星（长尾 + 星屑）→ 星芒爆闪 → 翻牌 ---------- */
+  /* ---------- 开奖仪式：启动/进入 = 洗牌轻动画 · 真实开奖 = 原神「十连出金」原版视频 → 闪白翻牌 ---------- */
   var gachaTimers = [], gachaDone = null, gachaPhase = "idle", gachaOpts = null, gachaLast = false;
+  var GACHA_DUR = 3820;      /* 真实开奖视频时长（ms）：assets/wish-gold.mp4 = 3.82s */
+  var SHUFFLE_DUR = 1180;    /* 启动/进入的洗牌轻动画时长（ms），轻量、短 */
+  var GACHA_VIDEO_SRC = "./assets/wish-gold.mp4";
   function gachaClear() { gachaTimers.forEach(clearTimeout); gachaTimers = []; }
   function gachaLater(fn, ms) { gachaTimers.push(setTimeout(fn, ms)); }
-  function hexGlow(hex, a) {
-    var m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "rgba(255,215,106," + a + ")";
-    var n = parseInt(m[1], 16);
-    return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+
+  function gachaVideoEl() {
+    var v = $("gachaVideo");
+    if (v && !v.getAttribute("src")) v.setAttribute("src", GACHA_VIDEO_SRC);
+    return v;
   }
-  /* 全员金色传说：不再分蓝/紫/金档位，所有开奖统一五星金（白热核心 + 金色长尾） */
-  var GOLD = { main: "#ffd76a", core: "#fff6d8" };
-  var GACHA_DUR = 4000;   /* 单颗流星飞行时长（ms）：约为旧版 2300ms 的 1.74 倍，节奏从容 */
-  var GACHA_GAP = 130;    /* 多人流星雨相邻两颗的起飞间隔（ms） */
-
-  /* ===== 祈愿星海：夜空 / 星群 / 银河 / 金色流星（长尾轨迹画布）/ 星屑 / 冲击波 / 星芒爆闪 ===== */
-  var GachaSky = (function () {
-    var cv = null, ctx = null, trail = null, tctx = null;
-    var W = 0, H = 0, dpr = 1, td = 1;
-    var skyCv = null, skyKey = "";
-    var stars = [], amb = [], parts = [], rings = [], meteors = [], flash = null;
-    var sprites = {}, flare = null;
-    var theme = "daily", density = 1;
-    var raf = 0, lastT = 0, tBegin = 0, running = false;
-
-    function mk(w, h) { var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
-
-    function radial(size, stops) {
-      var c = mk(size, size), x = c.getContext("2d"), m = size / 2;
-      var g = x.createRadialGradient(m, m, 0, m, m, m);
-      for (var i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
-      x.fillStyle = g; x.fillRect(0, 0, size, size);
-      return c;
+  function gachaVideoStop() {
+    var v = $("gachaVideo");
+    if (!v) return;
+    v.onended = null; v.onerror = null;
+    try { v.pause(); } catch (e) {}
+  }
+  /* BGM 配合（音频侧）：视频原声很轻（mean -35dB），播放期间暂停 BGM 让原声+音效出头，揭晓/关闭后恢复 */
+  var gachaBgmWas = false;
+  function gachaBgmDuck(on) {
+    if (on) {
+      gachaBgmWas = !!(bgmEl && !bgmEl.paused);
+      if (gachaBgmWas) { try { bgmEl.pause(); } catch (e) {} }
+    } else if (gachaBgmWas) {
+      gachaBgmWas = false;
+      if (soundOn) startMusic();
     }
-
-    function sparkle(size, main, core) {
-      var c = mk(size, size), x = c.getContext("2d"), m = size / 2;
-      var g = x.createRadialGradient(m, m, 0, m, m, m);
-      g.addColorStop(0, core || "#ffffff");
-      g.addColorStop(.16, main);
-      g.addColorStop(.42, hexGlow(main, .45));
-      g.addColorStop(.75, hexGlow(main, .12));
-      g.addColorStop(1, hexGlow(main, 0));
-      x.fillStyle = g;
-      x.beginPath();
-      for (var i = 0; i < 8; i++) {
-        var a = i * Math.PI / 4 - Math.PI / 2, r = (i % 2) ? m * .07 : m * .98;
-        var px = m + Math.cos(a) * r, py = m + Math.sin(a) * r;
-        if (i) x.lineTo(px, py); else x.moveTo(px, py);
-      }
-      x.closePath(); x.fill();
-      return c;
-    }
-
-    function burstStar(size, a, b) {
-      var c = mk(size, size), x = c.getContext("2d"), m = size / 2;
-      var g = x.createRadialGradient(m, m, 0, m, m, m);
-      g.addColorStop(0, "rgba(255,255,255,1)");
-      g.addColorStop(.18, hexGlow(a, .85));
-      g.addColorStop(.52, hexGlow(b, .26));
-      g.addColorStop(1, hexGlow(b, 0));
-      x.fillStyle = g;
-      x.beginPath();
-      for (var i = 0; i < 16; i++) {
-        var ang = i * Math.PI / 8, r = (i % 2) ? m * .13 : m * .99;
-        var px = m + Math.cos(ang) * r, py = m + Math.sin(ang) * r;
-        if (i) x.lineTo(px, py); else x.moveTo(px, py);
-      }
-      x.closePath(); x.fill();
-      return c;
-    }
-
-    function buildSprites() {
-      if (flare) return;
-      sprites = {
-        glow: radial(128, [[0, "rgba(255,255,255,.95)"], [.14, hexGlow(GOLD.main, .82)], [.38, hexGlow(GOLD.main, .32)], [.68, hexGlow(GOLD.main, .09)], [1, hexGlow(GOLD.main, 0)]]),
-        core: radial(48, [[0, "rgba(255,255,255,1)"], [.3, "rgba(255,255,255,.9)"], [.62, hexGlow(GOLD.core, .35)], [1, "rgba(255,255,255,0)"]]),
-        spark: sparkle(96, GOLD.main, "#ffffff"),
-        tglow: radial(128, [[0, hexGlow(GOLD.main, .5)], [.4, hexGlow(GOLD.main, .22)], [.75, hexGlow(GOLD.main, .07)], [1, hexGlow(GOLD.main, 0)]]),
-        whiteSpark: sparkle(96, "#ffffff", "#ffffff")
-      };
-      flare = burstStar(256, "#ffffff", "#fff0c8");
-    }
-
-    var SKY_PAL = {
-      daily: { top: "#04050f", mid: "#0c0d24", bot: "#2a1524", blobs: [["#c22a4a", .74, .74, .60, .28], ["#e0a43c", .20, .22, .48, .22], ["#5b6fd8", .84, .32, .42, .22]] },
-      christmas: { top: "#02080c", mid: "#07161c", bot: "#0b2b26", blobs: [["#2f8f6a", .22, .78, .58, .26], ["#c0392b", .80, .70, .46, .20], ["#d9a441", .16, .22, .40, .20]] },
-      newyear: { top: "#03051a", mid: "#0a1032", bot: "#1c2456", blobs: [["#5b6fd8", .24, .74, .64, .30], ["#ffd76a", .80, .28, .44, .24], ["#a97b12", .12, .34, .36, .18]] },
-      spring: { top: "#0a0406", mid: "#1b0a12", bot: "#3d1112", blobs: [["#b3261e", .22, .78, .60, .30], ["#e6b422", .82, .26, .42, .26], ["#ff8a4d", .50, .90, .38, .16]] }
-    };
-
-    function buildSky() {
-      var key = theme + "|" + W + "x" + H;
-      if (skyCv && skyKey === key) return;
-      var pal = SKY_PAL[theme] || SKY_PAL.daily;
-      var d = Math.min(1.5, window.devicePixelRatio || 1);
-      var c = mk(W * d, H * d), x = c.getContext("2d");
-      x.scale(d, d);
-      var g = x.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, pal.top); g.addColorStop(.58, pal.mid); g.addColorStop(1, pal.bot);
-      x.fillStyle = g; x.fillRect(0, 0, W, H);
-      var i, b, cx, cy, r, rg;
-      for (i = 0; i < pal.blobs.length; i++) {
-        b = pal.blobs[i]; cx = b[1] * W; cy = b[2] * H; r = b[3] * Math.max(W, H) * .62;
-        rg = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-        rg.addColorStop(0, hexGlow(b[0], b[4])); rg.addColorStop(.55, hexGlow(b[0], b[4] * .32)); rg.addColorStop(1, hexGlow(b[0], 0));
-        x.fillStyle = rg; x.fillRect(cx - r, cy - r, r * 2, r * 2);
-      }
-      /* 银河带：从左下到右上的斜向星尘 */
-      var n = Math.round(430 * density), ang = Math.atan2(-.82 * H, W), ca = Math.cos(ang), sa = Math.sin(ang);
-      for (i = 0; i < n; i++) {
-        var t = Math.random();
-        var bx = W * (-.06 + t * 1.12), by = H * (.94 - t * .84);
-        var off = (Math.random() + Math.random() + Math.random() - 1.5) * W * .105;
-        var px = bx - sa * off, py = by + ca * off;
-        var ss = Math.random() < .86 ? 1 : 1.7;
-        x.fillStyle = "rgba(205,220,255," + (.05 + Math.random() * .22).toFixed(3) + ")";
-        x.fillRect(px, py, ss, ss);
-      }
-      /* 地平线余晖（跟随主题色） */
-      var hg = x.createLinearGradient(0, H * .60, 0, H);
-      hg.addColorStop(0, "rgba(0,0,0,0)"); hg.addColorStop(1, hexGlow(pal.blobs[0][0], .17));
-      x.fillStyle = hg; x.fillRect(0, H * .60, W, H * .40);
-      /* 暗角画进静态夜空，避免压暗流星与星群 */
-      var vg = x.createRadialGradient(W * .5, H * .46, Math.min(W, H) * .34, W * .5, H * .46, Math.max(W, H) * .72);
-      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(2,3,10,.58)");
-      x.fillStyle = vg; x.fillRect(0, 0, W, H);
-      skyCv = c; skyKey = key;
-    }
-
-    function buildStars() {
-      stars = [];
-      var n = Math.round(Math.min(170, Math.max(64, W * H / 3600)) * density);
-      for (var i = 0; i < n; i++) {
-        var z = Math.random();
-        stars.push({ x: Math.random() * W, y: Math.random() * H * .94, r: .55 + z * 1.35, a: .3 + Math.random() * .6, ph: Math.random() * 6.283, sp: .5 + Math.random() * 1.7, big: z > .905 });
-      }
-    }
-
-    function buildAmb() {
-      amb = [];
-      var n = theme === "christmas" ? 30 : 18;
-      var rgb = theme === "christmas" ? "255,255,255" : (theme === "spring" ? "255,178,106" : (theme === "newyear" ? "255,215,106" : "255,214,160"));
-      for (var i = 0; i < n; i++) {
-        var snow = theme === "christmas";
-        amb.push({
-          x: Math.random() * W, y: Math.random() * H,
-          r: snow ? .8 + Math.random() * 1.9 : .7 + Math.random() * 1.6,
-          vx: snow ? rand(-10, 10) : rand(-7, 7), vy: snow ? rand(14, 36) : rand(-20, -7),
-          a: rand(.22, .62), ph: rand(0, 6.283), rgb: rgb
-        });
-      }
-    }
-
-    function measure() {
-      var el = $("gachaSky");
-      cv = el; ctx = el.getContext("2d");
-      W = el.clientWidth || window.innerWidth;
-      H = el.clientHeight || window.innerHeight;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      td = Math.min(1, dpr) * .75;
-      trail = mk(W * td, H * td); tctx = trail.getContext("2d");
-      tctx.setTransform(td, 0, 0, td, 0, 0);
-      density = (W * H < 300000 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)) ? .66 : 1;
-      theme = currentTheme();
-      buildSky(); buildStars(); buildAmb();
-    }
-
-    /* --- 流星轨迹：直线斜向下降（原神祈愿流星是直线，不是弧线） --- */
-    function lineOf(x0, y0, x1, y1) { return { x0: x0, y0: y0, x1: x1, y1: y1 }; }
-    function lineHero() { return lineOf(.08 * W, .18 * H, .88 * W, .56 * H); }   /* 约 46° 斜向下，落点在画面右中 */
-    function lineRandom() {
-      var ang = (38 + Math.random() * 12) * Math.PI / 180;                       /* 38°–50° 的平行斜线族 */
-      var sx = (-.18 - Math.random() * .10) * W;
-      var sy = (.02 + Math.random() * .34) * H;
-      var span = 1.18 * W + Math.random() * .18 * W;
-      return lineOf(sx, sy, sx + span, sy + span * Math.tan(ang));
-    }
-    function meteorS(k) { return .45 * k + .55 * k * k; }                        /* 轻微加速：起速 45%，末速 145% */
-    function meteorScale(k) { return .42 + .92 * Math.pow(k, 1.15); }             /* 由远及近：小 → 大 */
-
-    function launch(o) {
-      meteors.push({
-        t0: o.t0, dur: o.dur, line: o.line, heavy: !!o.heavy,
-        onFlash: o.onFlash || null, prev: null, spl: 0, dead: false,
-        flashDone: false, rot: Math.random() * 6.283
-      });
-    }
-
-    function addRing(x, y, color, r1, lw) {
-      rings.push({ x: x, y: y, t: performance.now(), dur: 620, r0: 6, r1: r1, c: color, lw: lw || 2.4 });
-    }
-    function spawnSpark(x, y, sc) {
-      if (parts.length > 240 * density) return;
-      parts.push({ x: x + rand(-6, 6) * sc, y: y + rand(-6, 6) * sc, vx: rand(-40, 40), vy: rand(-14, 40), life: 0, max: rand(420, 1100), s: rand(5, 13) * (.7 + .3 * sc), sp: sprites.spark, tw: rand(0, 6.283) });
-    }
-    function spawnBurst(x, y, n, speed) {
-      for (var i = 0; i < n; i++) {
-        var a = Math.random() * 6.283, v = speed * (.3 + Math.random());
-        parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(460, 980), s: rand(6, 15), sp: sprites.spark, tw: rand(0, 6.283) });
-      }
-    }
-    function doFlash(p, mult) {
-      var now = performance.now();
-      flash = { x: p.x, y: p.y, t: now, dur: 760 };
-      rings.push({ x: p.x, y: p.y, t: now, dur: 640, r0: 10, r1: Math.max(W, H) * .58, c: GOLD.main, lw: 4 });
-      spawnBurst(p.x, p.y, Math.round(64 * mult), 230 * mult);
-    }
-
-    function drawStars(now) {
-      for (var i = 0; i < stars.length; i++) {
-        var st = stars[i];
-        var tw = .55 + .45 * Math.sin(st.ph + now * .001 * st.sp);
-        ctx.globalAlpha = st.a * tw;
-        if (st.big) {
-          var s = st.r * 9;
-          ctx.drawImage(sprites.whiteSpark, st.x - s / 2, st.y - s / 2, s, s);
-        } else {
-          ctx.fillStyle = "#dbe6ff";
-          ctx.fillRect(st.x, st.y, st.r, st.r);
-        }
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    function drawAmb(dt, now) {
-      for (var i = 0; i < amb.length; i++) {
-        var p = amb[i];
-        p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
-        if (p.y > H + 12) { p.y = -12; p.x = Math.random() * W; }
-        else if (p.y < -12) { p.y = H + 12; p.x = Math.random() * W; }
-        if (p.x < -12) p.x = W + 12; else if (p.x > W + 12) p.x = -12;
-        ctx.fillStyle = "rgba(" + p.rgb + "," + (p.a * (.6 + .4 * Math.sin(p.ph + now * .0012))).toFixed(3) + ")";
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
-      }
-    }
-
-    function drawMeteors(now, dt) {
-      /* 尾迹画布逐帧指数衰减 → 天然渐隐长拖尾（与帧率无关，τ=1100ms 让金色长尾更舒展） */
-      tctx.save();
-      tctx.setTransform(td, 0, 0, td, 0, 0);
-      tctx.globalCompositeOperation = "destination-out";
-      tctx.fillStyle = "rgba(0,0,0," + (1 - Math.exp(-dt / 1100)).toFixed(4) + ")";
-      tctx.fillRect(0, 0, W, H);
-      tctx.restore();
-
-      for (var i = meteors.length - 1; i >= 0; i--) {
-        var m = meteors[i];
-        if (m.dead) { meteors.splice(i, 1); continue; }
-        if (now < m.t0) continue;
-        var t = now - m.t0, kf = t / m.dur;
-        if (kf > 1.3) { m.dead = true; continue; }
-
-        var k = Math.min(1, kf), s = meteorS(k);
-        var p = { x: m.line.x0 + (m.line.x1 - m.line.x0) * s, y: m.line.y0 + (m.line.y1 - m.line.y0) * s };
-        var sc = meteorScale(k) * (m.heavy ? 1.22 : .90);
-
-        if (!m.flashDone && t >= m.dur) {
-          m.flashDone = true; m.dead = true;
-          if (m.onFlash) { doFlash(p, m.heavy ? 1.25 : 1); m.onFlash(); }
-          else { addRing(p.x, p.y, GOLD.main, 90, 2); spawnBurst(p.x, p.y, 14, 60); }
-          continue;
-        }
-
-        var w = (2.4 + 3.4 * Math.pow(k, 1.3)) * (m.heavy ? 1.3 : .74);   /* 尾宽随时间变粗：细 → 粗；压轴更粗 */
-
-        /* 尾迹（低分辨率尾迹画布）：金色外晕 + 金色主体用 source-over 上色（保持金色不泛白），
-           白热芯用 lighter 叠在中间，形成「白热核心 + 金尾」 */
-        tctx.save();
-        tctx.lineCap = "round";
-        if (m.prev) {
-          tctx.globalCompositeOperation = "source-over";
-          tctx.strokeStyle = hexGlow(GOLD.main, .20); tctx.lineWidth = w * 3.6;
-          tctx.beginPath(); tctx.moveTo(m.prev.x, m.prev.y); tctx.lineTo(p.x, p.y); tctx.stroke();
-          tctx.strokeStyle = hexGlow(GOLD.main, .68); tctx.lineWidth = w;
-          tctx.beginPath(); tctx.moveTo(m.prev.x, m.prev.y); tctx.lineTo(p.x, p.y); tctx.stroke();
-          tctx.globalCompositeOperation = "lighter";
-          tctx.strokeStyle = hexGlow(GOLD.core, .60); tctx.lineWidth = Math.max(1, w * .4);
-          tctx.beginPath(); tctx.moveTo(m.prev.x, m.prev.y); tctx.lineTo(p.x, p.y); tctx.stroke();
-        }
-        var hs = 78 * sc;
-        tctx.globalCompositeOperation = "source-over";
-        tctx.globalAlpha = m.heavy ? .24 : .14;
-        tctx.drawImage(sprites.tglow, p.x - hs / 2, p.y - hs / 2, hs, hs);
-        tctx.globalAlpha = 1;
-        tctx.restore();
-        m.prev = p;
-
-        /* 头部光晕 + 白热核心 + 十字星芒（主画布，叠加） */
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        var gs = 128 * sc;
-        ctx.drawImage(sprites.glow, p.x - gs / 2, p.y - gs / 2, gs, gs);
-        var cs = 44 * sc;
-        ctx.drawImage(sprites.core, p.x - cs / 2, p.y - cs / 2, cs, cs);
-        var ss = 96 * sc;
-        ctx.save();
-        ctx.translate(p.x, p.y); ctx.rotate(m.rot + now * .0005);
-        ctx.globalAlpha = .8;
-        ctx.drawImage(sprites.spark, -ss / 2, -ss / 2, ss, ss);
-        ctx.restore();
-        ctx.restore();
-
-        m.spl += dt * .032 * density * (m.heavy ? 1.3 : .8);
-        while (m.spl >= 1) { m.spl -= 1; spawnSpark(p.x, p.y, sc); }
-      }
-    }
-
-    function drawParts(dt) {
-      if (!parts.length) return;
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (var i = parts.length - 1; i >= 0; i--) {
-        var p = parts[i];
-        p.life += dt;
-        var k = p.life / p.max;
-        if (k >= 1) { parts.splice(i, 1); continue; }
-        p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
-        p.vy += 30 * dt / 1000; p.vx *= 1 - .6 * dt / 1000;
-        var a = Math.pow(1 - k, 1.4) * (.55 + .45 * Math.sin(p.tw + k * 11));
-        if (a <= .01) continue;
-        var s = p.s * (1 - .45 * k);
-        ctx.globalAlpha = a;
-        ctx.drawImage(p.sp, p.x - s, p.y - s, s * 2, s * 2);
-      }
-      ctx.restore();
-    }
-
-    function drawRings(now) {
-      for (var i = rings.length - 1; i >= 0; i--) {
-        var r = rings[i], k = (now - r.t) / r.dur;
-        if (k >= 1) { rings.splice(i, 1); continue; }
-        if (k < 0) continue;
-        var e = 1 - Math.pow(1 - k, 2.2);
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = hexGlow(r.c, (1 - k) * (1 - k) * .8);
-        ctx.lineWidth = Math.max(.6, r.lw * (1 - k));
-        ctx.beginPath(); ctx.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * e, 0, 6.283); ctx.stroke();
-        ctx.restore();
-      }
-    }
-
-    function drawFlash(now) {
-      if (!flash) return;
-      var k = (now - flash.t) / flash.dur;
-      if (k >= 1) { flash = null; return; }
-      if (k < 0) k = 0;
-      var e = 1 - Math.pow(1 - k, 2.6);
-      var R = Math.max(W, H) * (.10 + 1.15 * e);
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = Math.pow(1 - k, 1.5);
-      var ss = R * 2.2;
-      ctx.drawImage(flare, flash.x - ss / 2, flash.y - ss / 2, ss, ss);
-      ctx.globalAlpha = 1;
-      var a = Math.pow(1 - k, 1.2), a2 = .55 * Math.pow(1 - k, 1.6);
-      var g = ctx.createRadialGradient(flash.x, flash.y, 0, flash.x, flash.y, R);
-      g.addColorStop(0, "rgba(255,255,255," + a.toFixed(3) + ")");
-      g.addColorStop(.42, "rgba(255,252,240," + a2.toFixed(3) + ")");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(flash.x, flash.y, R, 0, 6.283); ctx.fill();
-      ctx.restore();
-    }
-
-    function frame(now) {
-      if (!running) return;
-      if (!lastT) lastT = now;
-      var dt = Math.min(50, Math.max(1, now - lastT)); lastT = now;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = 1;
-      if (skyCv) ctx.drawImage(skyCv, 0, 0, W, H);
-      drawStars(now);
-      drawAmb(dt, now);
-      if (trail) { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(trail, 0, 0, W, H); ctx.globalCompositeOperation = "source-over"; }
-      drawMeteors(now, dt);
-      drawParts(dt);
-      drawRings(now);
-      drawFlash(now);
-      var intro = Math.min(1, (now - tBegin) / 320);
-      if (intro < 1) { ctx.globalAlpha = 1 - intro; ctx.fillStyle = "#03040b"; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-      raf = requestAnimationFrame(frame);
-    }
-
-    return {
-      begin: function () {
-        buildSprites();
-        measure();
-        parts = []; rings = []; meteors = []; flash = null;
-        lastT = 0; tBegin = performance.now(); running = true;
-        if (raf) cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(frame);
-      },
-      launch: launch,
-      lineHero: lineHero,
-      lineRandom: lineRandom,
-      abort: function () {
-        meteors = [];
-        flash = { x: W * .58, y: H * .44, t: performance.now(), dur: 620 };
-        spawnBurst(W * .58, H * .44, 34, 200);
-      },
-      stop: function () {
-        running = false;
-        if (raf) cancelAnimationFrame(raf);
-        raf = 0; meteors = []; parts = []; rings = []; flash = null;
-        if (tctx && trail) { tctx.save(); tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.clearRect(0, 0, trail.width, trail.height); tctx.restore(); }
-      },
-      resize: function () { if (running) measure(); }
-    };
-  })();
-  window.addEventListener("resize", function () { GachaSky.resize(); });
+  }
 
   function closeGacha() {
     var ov = $("gacha");
-    ov.classList.remove("show", "reveal", "shake", "out");
+    ov.classList.remove("show", "reveal", "shake", "out", "shuffle", "video");
     ov.setAttribute("aria-hidden", "true");
-    GachaSky.stop();
+    gachaVideoStop();
+    gachaBgmDuck(false);
     gachaClear(); gachaPhase = "idle"; gachaOpts = null;
   }
   function finishGacha() { var cb = gachaDone; gachaDone = null; closeGacha(); if (cb) cb(); }
@@ -1584,7 +1227,9 @@
     gachaClear();
     var ov = $("gacha"), fl = $("gachaFlash");
     if (gachaOpts && gachaOpts.countdown) {
+      /* 洗牌结束：白光一闪 + 彩带 → 结果页 */
       gachaPhase = "reveal";
+      ov.classList.remove("shuffle");
       fl.classList.add("on");
       sfxWishBurst(); confettiRain(70);
       if (fast) { finishGacha(); return; }
@@ -1593,10 +1238,13 @@
       gachaLater(function () { closeGacha(); }, 760);
       return;
     }
+    /* 单人真实开奖：视频播完 / 跳过 → 闪白 + 翻牌 */
     gachaPhase = "reveal";
+    gachaVideoStop();
+    gachaBgmDuck(false);
+    ov.classList.remove("video", "shuffle");
     ov.classList.add("reveal", "shake");
     fl.classList.add("on");
-    if (fast) GachaSky.abort();
     sfxWishBurst();
     gachaLater(function () { ov.classList.remove("shake"); fl.classList.remove("on"); }, 720);
     var card = $("gachaCard");
@@ -1613,49 +1261,45 @@
 
   function openGacha(opts) {
     if (liveReduce()) { if (opts.onDone) opts.onDone(); return; }
+    gachaClear();
     ensureSound(); sfxWishWhoosh();
     gachaLater(function () { sfxWishShimmer(); }, Math.round(GACHA_DUR * 0.55));
-    gachaClear();
     gachaOpts = opts; gachaDone = opts.onDone || null; gachaLast = !!opts.last;
     var ov = $("gacha");
-    ov.classList.add("show"); ov.classList.remove("reveal", "shake", "out");
+    ov.classList.add("show");
+    ov.classList.remove("reveal", "shake", "out", "shuffle", "video");
     ov.setAttribute("aria-hidden", "false");
     $("gachaCard").classList.remove("flipped");
     $("gachaCard").querySelector(".gc-inner").style.transition = "";
     $("gachaFlash").classList.remove("on");
-
-    if (!opts.countdown) {
-      $("gachaFront").innerHTML = '<div class="g-stars">★★★★★</div>' +
-        '<div class="who">' + personHtml(opts.drawer) + '</div><div class="cap">抽到</div><div class="gift">🎁</div>' +
-        '<div class="to">' + personHtml(opts.giver) + '</div><div class="cap">的礼物</div>';
-    }
     $("gachaCta").textContent = gachaLast ? "完成 🎉" : "下一位 →";
 
-    GachaSky.begin();
-    gachaPhase = "fly";
-    var start = performance.now() + 280;
     if (opts.countdown) {
-      /* 多人开奖 = 全金流星雨：n 颗金色流星依次斜向划过，最后一颗更粗更亮压轴（无稀有度区分） */
-      var n = Math.max(2, Math.min(10, state.people.length || 10));
-      for (var i = 0; i < n; i++) {
-        (function (i) {
-          var final = i === n - 1;
-          GachaSky.launch({
-            t0: start + i * GACHA_GAP + (final ? 240 : 0),
-            dur: final ? GACHA_DUR : 2400,
-            heavy: final,
-            line: final ? GachaSky.lineHero() : GachaSky.lineRandom(),
-            onFlash: final ? function () { gachaReveal(false); } : null
-          });
-        })(i);
-      }
-    } else {
-      GachaSky.launch({
-        t0: start, dur: GACHA_DUR, heavy: true,
-        line: GachaSky.lineHero(),
-        onFlash: function () { gachaReveal(false); }
-      });
+      /* 启动/进入：只做洗牌轻动画（轻量、短），不再放抽奖仪式 */
+      gachaPhase = "shuffle";
+      void ov.offsetWidth;
+      ov.classList.add("shuffle");
+      gachaLater(function () { gachaReveal(false); }, SHUFFLE_DUR);
+      return;
     }
+
+    /* 真实开奖：播放原神「十连出金」原版视频；播完 / 跳过 / 出错都进入该人结果卡 */
+    $("gachaFront").innerHTML = '<div class="g-stars">★★★★★</div>' +
+      '<div class="who">' + personHtml(opts.drawer) + '</div><div class="cap">抽到</div><div class="gift">🎁</div>' +
+      '<div class="to">' + personHtml(opts.giver) + '</div><div class="cap">的礼物</div>';
+    gachaPhase = "video";
+    ov.classList.add("video");
+    var v = gachaVideoEl();
+    if (!v) { gachaReveal(false); return; }
+    gachaBgmDuck(true);
+    v.onended = function () { gachaReveal(false); };
+    v.onerror = function () { gachaReveal(false); };
+    try { v.currentTime = 0; } catch (e) {}
+    var pr = null;
+    try { pr = v.play(); } catch (e) { gachaReveal(false); return; }
+    if (pr && pr.catch) pr.catch(function () { gachaReveal(false); });
+    /* 兜底：2.5s 内视频还没真的播起来（加载失败 / 被拦截 / 太慢）→ 直接出结果，不卡流程 */
+    gachaLater(function () { if (gachaPhase === "video" && (v.paused || v.readyState < 2)) gachaReveal(false); }, 2500);
   }
 
   function gachaTap() {
