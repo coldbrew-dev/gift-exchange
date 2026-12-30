@@ -260,13 +260,10 @@
   .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); margin-top: 10px; }
   .poster-img { width: 100%; border-radius: 14px; border: 1px solid var(--line); display: block; margin-top: 12px; }
   .hint.center { text-align: center; }
-  /* 全屏祈愿仪式：夜空星海 → 流星长尾弧线（星屑）→ 光尾升格（蓝→紫→金）→ 星芒爆闪 → 翻牌（抽卡式） */
-  #gacha { position: fixed; inset: 0; z-index: 97; display: none; overflow: hidden; background: #04050d; opacity: 0; transition: opacity .26s ease; }
+  /* 全屏祈愿仪式：夜空星海 → 直线斜落的金色流星（长尾 + 星屑）→ 星芒爆闪 → 翻牌（抽卡式） */
+  #gacha { position: fixed; inset: 0; z-index: 97; display: none; overflow: hidden; background: #04050d; opacity: 0; transition: opacity .26s ease; --tier:#ffd76a; --tier-glow:rgba(255,200,90,.65); --tier-ink:#a86a08; }
   #gacha.show { display: block; opacity: 1; }
   #gacha.out { opacity: 0; transition: opacity .34s ease; }
-  #gacha[data-tier="3"] { --tier:#7fd0ff; --tier-glow:rgba(110,190,255,.55); --tier-ink:#1c6fb0; }
-  #gacha[data-tier="4"] { --tier:#c09bff; --tier-glow:rgba(165,125,255,.60); --tier-ink:#6636cc; }
-  #gacha[data-tier="5"] { --tier:#ffd76a; --tier-glow:rgba(255,200,90,.65); --tier-ink:#a86a08; }
   #gachaSky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #gacha .g-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   #gacha.shake .g-stage { animation: g-shake .45s linear; }
@@ -313,7 +310,7 @@
 <body>
 <div class="ambient" id="ambient" aria-hidden="true"></div>
 <div class="burst-layer" id="burstLayer" aria-hidden="true"></div>
-<div id="gacha" aria-hidden="true" data-tier="5">
+<div id="gacha" aria-hidden="true">
   <canvas id="gachaSky"></canvas>
   <div class="g-stage">
     <div class="g-cardwrap"><div class="g-rays"></div>
@@ -350,7 +347,7 @@
       </div>
       <input type="file" id="bgmFile" accept="audio/*" style="display:none" />
       <p class="hint center" id="bgmHint" style="display:none;margin:6px 0 0"></p>
-      <p class="sheet-note">场景自动换曲：抽牌=搞怪、揭晓=俏皮、起哄=可爱短曲；手动选曲优先。管乐为公有领域录音；搞怪曲 Kevin MacLeod (incompetech.com) · CC BY 4.0。</p>
+      <p class="sheet-note">默认固定一首，开奖/起哄不换曲。🎵 本机歌导入一次=本机固定默认（仅本机播放，不上传）。管乐公有领域；搞怪曲 Kevin MacLeod · CC BY 4.0。</p>
     </section>
     <section class="set-sec">
       <h3>动效</h3>
@@ -480,7 +477,7 @@
       <div id="bgmSheet"><div class="sheet">
         <div class="sheet-head">选背景音乐<button class="sheet-x" id="bgmSheetX" aria-label="关闭">✕</button></div>
         <div id="bgmList"></div>
-        <p class="sheet-note">管乐为公有领域录音；搞怪曲 Kevin MacLeod (incompetech.com) · CC BY 4.0 · 首次播放后离线可用 · 也可用「本机歌」</p>
+        <p class="sheet-note">默认固定一首不换曲 · 本机歌可导入自有音源 · 首次播放后离线可用 · 管乐公有领域 / 搞怪曲 CC BY 4.0</p>
       </div></div>
       <div id="listBox" style="display:none">
         <div class="pairs" id="pairs"></div>
@@ -657,17 +654,11 @@
   ];
   var BGM_KEY = "xinyi-bgm-track";
   var bgmTrackId = null; try { bgmTrackId = localStorage.getItem(BGM_KEY); } catch (e) {}
-  var bgmOverride = null, heckleTimer = null;
   var netCache = {};
   function curTrack() {
-    var id = bgmOverride || bgmTrackId || (currentTheme() === "christmas" ? "xmas" : "monkeys");
+    var id = bgmTrackId || "monkeys"; /* 默认固定一首，不随场景/主题换曲 */
     for (var i = 0; i < BGM_TRACKS.length; i++) if (BGM_TRACKS[i].id === id) return BGM_TRACKS[i];
     return BGM_TRACKS[0];
-  }
-  /* 场景临时换曲（不写 localStorage）：滚动=搞怪、揭晓=俏皮、起哄=可爱短曲 */
-  function setOverride(id) {
-    bgmOverride = id;
-    if (bgmKind === "synth") playSynth();
   }
   function ac() {
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
@@ -768,6 +759,7 @@
     return p;
   }
   function playSynth() {
+    if (bgmKind === "file") return; /* 本机导入曲优先，不被主题/场景覆盖 */
     var t = curTrack();
     function go(url, title, artist, tag) {
       synthUrl = url; synthTheme = tag; bgmKind = "synth";
@@ -784,7 +776,6 @@
   }
   function selectTrack(id) {
     bgmTrackId = id;
-    bgmOverride = null;
     try { localStorage.setItem(BGM_KEY, id); } catch (e) {}
     if (bgmKind === "file") {
       if (customUrl) { URL.revokeObjectURL(customUrl); customUrl = null; }
@@ -819,34 +810,67 @@
   }
   function openBgmSheet() { renderBgmList(); $("bgmSheet").classList.add("show"); }
   function closeBgmSheet() { $("bgmSheet").classList.remove("show"); }
-  function startMusic() { if (bgmKind === "synth") playSynth(); }
+  function startMusic() {
+    if (bgmKind === "file") { if (customUrl) bgm().play().catch(function () {}); return; }
+    if (bgmKind === "synth") playSynth();
+  }
   function stopMusic() { if (bgmKind === "synth" && bgmEl) bgmEl.pause(); }
   function ensureSound() {
     if (!soundOn) return null;
     var c = ac(); if (!c) return null;
     if (!sfxGain) { sfxGain = c.createGain(); sfxGain.gain.value = 0.7; sfxGain.connect(c.destination); }
-    if (bgmKind === "synth" && (!bgmEl || bgmEl.paused)) startMusic();
+    if ((bgmKind === "synth" || bgmKind === "file") && (!bgmEl || bgmEl.paused)) startMusic();
     return c;
   }
-  /* 本机歌曲当 BGM：同一个 <audio> 元素，锁屏/切后台续播 */
-  function pickBgmFile(f) {
-    if (!f) return;
-    bgmOverride = null;
+  /* 本机歌曲当 BGM：同一个 <audio> 元素，锁屏/切后台续播；IndexedDB 持久化=导入一次永久默认 */
+  function idb(cb) {
+    if (!window.indexedDB) { cb(null); return; }
+    var r = indexedDB.open("xinyi-bgm", 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
+    r.onsuccess = function () { cb(r.result); };
+    r.onerror = function () { cb(null); };
+  }
+  function idbSet(k, v, cb) {
+    idb(function (db) {
+      if (!db) { cb && cb(false); return; }
+      var tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k);
+      tx.oncomplete = function () { cb && cb(true); };
+      tx.onerror = function () { cb && cb(false); };
+    });
+  }
+  function idbGet(k, cb) {
+    idb(function (db) {
+      if (!db) { cb(null); return; }
+      var rq = db.transaction("kv").objectStore("kv").get(k);
+      rq.onsuccess = function () { cb(rq.result || null); };
+      rq.onerror = function () { cb(null); };
+    });
+  }
+  function idbDel(k) { idb(function (db) { if (db) db.transaction("kv", "readwrite").objectStore("kv").delete(k); }); }
+  function applyCustomFile(blob, name, autoplay) {
     if (customUrl) URL.revokeObjectURL(customUrl);
-    customUrl = URL.createObjectURL(f);
+    customUrl = URL.createObjectURL(blob);
     bgmKind = "file";
-    var a = bgm(); a.src = customUrl; a.volume = 0.55;
-    mediaSession(f.name);
-    if (soundOn) a.play().catch(function () { toast("点一下 🔊 播放"); });
+    var a = bgm(); a.src = customUrl; a.volume = 0.55; a.loop = true;
+    mediaSession(name);
     $("bgmResetBtn").style.display = "inline-flex";
     $("bgmPickBtn").textContent = "🎵 换歌";
     var h = $("bgmHint"); h.style.display = "block";
-    h.textContent = "🎵 " + f.name;
-    toast("已换本机歌");
+    h.textContent = "🎵 " + name + "（本机固定默认）";
+    if (autoplay && soundOn) a.play().catch(function () { toast("点一下 🔊 播放"); });
+  }
+  function pickBgmFile(f) {
+    if (!f) return;
+    applyCustomFile(f, f.name, true);
+    idbSet("custom", { blob: f, name: f.name }, function (ok) {
+      toast(ok ? "已导入，本机固定默认" : "已导入（本次有效，存储受限）");
+    });
   }
   function resetBgm() {
-    bgmOverride = null;
     if (customUrl) { URL.revokeObjectURL(customUrl); customUrl = null; }
+    idbDel("custom");
+    bgmTrackId = null;
+    try { localStorage.removeItem(BGM_KEY); } catch (e) {}
     bgmKind = "synth";
     $("bgmResetBtn").style.display = "none";
     $("bgmPickBtn").textContent = "🎵 本机歌";
@@ -880,20 +904,59 @@
     o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + 0.55);
     [784, 988, 1175, 1568].forEach(function (f, i) { bell(f, t + 0.45 + i * 0.07, 0.5, 0.4, sfxGain, "triangle"); });
   }
-  /* 朋友起哄：可爱短曲 7 秒 + 彩带，结束回到之前的场景曲 */
+  /* ---------- 祈愿式抽奖音效（合成，无版权素材）：启动风声→升格微光→爆闪→金色和弦 ---------- */
+  var noiseBuf = null;
+  function noise(c) {
+    if (!noiseBuf) {
+      noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    var s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s;
+  }
+  function sfxWishWhoosh() {
+    var c = ensureSound(); if (!c) return; var t = c.currentTime;
+    var s = noise(c), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "bandpass"; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(260, t);
+    f.frequency.exponentialRampToValueAtTime(2600, t + 1.15);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.32, t + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + 1.4);
+    bell(196, t, 1.2, 0.18, sfxGain, "sine"); bell(294, t + 0.15, 1.1, 0.14, sfxGain, "sine");
+  }
+  function sfxWishShimmer() {
+    var c = ensureSound(); if (!c) return; var t = c.currentTime;
+    [1568, 1760, 2093, 2349, 2637].forEach(function (f, i) { bell(f, t + i * 0.09, 0.5, 0.16, sfxGain, "sine"); });
+    var s = noise(c), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "highpass"; f.frequency.value = 5200;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.1, t + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + 1);
+  }
+  function sfxWishBurst() {
+    var c = ensureSound(); if (!c) return; var t = c.currentTime;
+    var s = noise(c), f = c.createBiquadFilter(), g = c.createGain();
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(9000, t);
+    f.frequency.exponentialRampToValueAtTime(500, t + 0.45);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + 0.55);
+    [2093, 1760, 1318, 1046].forEach(function (fr, i) { bell(fr, t + 0.03 + i * 0.05, 0.35, 0.22, sfxGain, "sine"); });
+  }
+  function sfxWishGold() {
+    var c = ensureSound(); if (!c) return; var t = c.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { bell(f, t + i * 0.07, 1.3, 0.4, sfxGain); });
+    [2093, 2637, 3136].forEach(function (f, i) { bell(f, t + 0.4 + i * 0.11, 0.8, 0.14, sfxGain, "sine"); });
+  }
+  /* 朋友起哄：彩带 + 整蛊滑哨，BGM 保持默认曲不换 */
   function heckle() {
     if (!soundOn) { toast("先开 🔊 再起哄"); return; }
     confettiRain(46); sfxPrank(); toast("🙌 起哄！");
-    if (bgmKind !== "synth") return;
-    var prev = bgmOverride;
-    bgmOverride = "duck";
-    playSynth();
-    var a = bgm(); a.loop = false;
-    clearTimeout(heckleTimer);
-    heckleTimer = setTimeout(function () {
-      a.loop = true; bgmOverride = prev;
-      if (bgmKind === "synth") playSynth();
-    }, 7000);
   }
   function sfxPoster() {
     var c = ensureSound(); if (!c) return; var t = c.currentTime;
@@ -1092,8 +1155,8 @@
     var btn = $("drawBtn"); btn.disabled = true;
     openGacha({ countdown: true, onDone: function () { btn.disabled = false; finish(); } });
   }
-  /* ---------- 全屏祈愿仪式：夜空星海 → 流星长尾弧线（星屑）→ 光尾升格（蓝→紫→金）→ 星芒爆闪 → 翻牌 ---------- */
-  var gachaTimers = [], gachaDone = null, gachaPhase = "idle", gachaOpts = null, gachaLast = false, gachaTier = 5;
+  /* ---------- 全屏祈愿仪式：夜空星海 → 直线斜落的金色流星（长尾 + 星屑）→ 星芒爆闪 → 翻牌 ---------- */
+  var gachaTimers = [], gachaDone = null, gachaPhase = "idle", gachaOpts = null, gachaLast = false;
   function gachaClear() { gachaTimers.forEach(clearTimeout); gachaTimers = []; }
   function gachaLater(fn, ms) { gachaTimers.push(setTimeout(fn, ms)); }
   function hexGlow(hex, a) {
@@ -1101,24 +1164,12 @@
     var n = parseInt(m[1], 16);
     return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
   }
-  function hexMix(a, b, k) {
-    var ma = /^#?([0-9a-f]{6})$/i.exec(a || ""), mb = /^#?([0-9a-f]{6})$/i.exec(b || "");
-    if (!ma || !mb || k <= 0) return a || "#ffffff";
-    if (k >= 1) return b;
-    var na = parseInt(ma[1], 16), nb = parseInt(mb[1], 16);
-    var r = Math.round((na >> 16 & 255) + ((nb >> 16 & 255) - (na >> 16 & 255)) * k);
-    var g = Math.round((na >> 8 & 255) + ((nb >> 8 & 255) - (na >> 8 & 255)) * k);
-    var bl = Math.round((na & 255) + ((nb & 255) - (na & 255)) * k);
-    return "#" + ((1 << 24) + (r << 16) + (g << 8) + bl).toString(16).slice(1);
-  }
-  /* 稀有度映射（礼物互抽没有「非酋」，三档都是好签）：三星蓝「心意初现」/ 四星紫「心意相通」/ 五星金「心意满满」 */
-  var GTIER = {
-    3: { main: "#8fd8ff", core: "#eaf8ff" },
-    4: { main: "#c09bff", core: "#f4ecff" },
-    5: { main: "#ffd76a", core: "#fff6d8" }
-  };
+  /* 全员金色传说：不再分蓝/紫/金档位，所有开奖统一五星金（白热核心 + 金色长尾） */
+  var GOLD = { main: "#ffd76a", core: "#fff6d8" };
+  var GACHA_DUR = 4000;   /* 单颗流星飞行时长（ms）：约为旧版 2300ms 的 1.74 倍，节奏从容 */
+  var GACHA_GAP = 130;    /* 多人流星雨相邻两颗的起飞间隔（ms） */
 
-  /* ===== 祈愿星海：夜空 / 星群 / 银河 / 流星（长尾轨迹画布）/ 星屑 / 冲击波 / 星芒爆闪 ===== */
+  /* ===== 祈愿星海：夜空 / 星群 / 银河 / 金色流星（长尾轨迹画布）/ 星屑 / 冲击波 / 星芒爆闪 ===== */
   var GachaSky = (function () {
     var cv = null, ctx = null, trail = null, tctx = null;
     var W = 0, H = 0, dpr = 1, td = 1;
@@ -1177,15 +1228,13 @@
 
     function buildSprites() {
       if (flare) return;
-      [3, 4, 5].forEach(function (t) {
-        var p = GTIER[t];
-        sprites[t] = {
-          glow: radial(128, [[0, "rgba(255,255,255,.95)"], [.14, hexGlow(p.main, .82)], [.38, hexGlow(p.main, .32)], [.68, hexGlow(p.main, .09)], [1, hexGlow(p.main, 0)]]),
-          core: radial(48, [[0, "rgba(255,255,255,1)"], [.3, "rgba(255,255,255,.9)"], [.62, hexGlow(p.core, .35)], [1, "rgba(255,255,255,0)"]]),
-          spark: sparkle(96, p.main, "#ffffff")
-        };
-      });
-      sprites.whiteSpark = sparkle(96, "#ffffff", "#ffffff");
+      sprites = {
+        glow: radial(128, [[0, "rgba(255,255,255,.95)"], [.14, hexGlow(GOLD.main, .82)], [.38, hexGlow(GOLD.main, .32)], [.68, hexGlow(GOLD.main, .09)], [1, hexGlow(GOLD.main, 0)]]),
+        core: radial(48, [[0, "rgba(255,255,255,1)"], [.3, "rgba(255,255,255,.9)"], [.62, hexGlow(GOLD.core, .35)], [1, "rgba(255,255,255,0)"]]),
+        spark: sparkle(96, GOLD.main, "#ffffff"),
+        tglow: radial(128, [[0, hexGlow(GOLD.main, .5)], [.4, hexGlow(GOLD.main, .22)], [.75, hexGlow(GOLD.main, .07)], [1, hexGlow(GOLD.main, 0)]]),
+        whiteSpark: sparkle(96, "#ffffff", "#ffffff")
+      };
       flare = burstStar(256, "#ffffff", "#fff0c8");
     }
 
@@ -1228,6 +1277,7 @@
       var hg = x.createLinearGradient(0, H * .60, 0, H);
       hg.addColorStop(0, "rgba(0,0,0,0)"); hg.addColorStop(1, hexGlow(pal.blobs[0][0], .17));
       x.fillStyle = hg; x.fillRect(0, H * .60, W, H * .40);
+      /* 暗角画进静态夜空，避免压暗流星与星群 */
       var vg = x.createRadialGradient(W * .5, H * .46, Math.min(W, H) * .34, W * .5, H * .46, Math.max(W, H) * .72);
       vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(2,3,10,.58)");
       x.fillStyle = vg; x.fillRect(0, 0, W, H);
@@ -1274,66 +1324,45 @@
       buildSky(); buildStars(); buildAmb();
     }
 
-    /* --- 流星轨迹：三次贝塞尔（px 坐标） --- */
-    function bez(a, s) {
-      var u = 1 - s, uu = u * u, ss = s * s;
-      return {
-        x: uu * u * a.x0 + 3 * uu * s * a.x1 + 3 * u * ss * a.x2 + ss * s * a.x3,
-        y: uu * u * a.y0 + 3 * uu * s * a.y1 + 3 * u * ss * a.y2 + ss * s * a.y3
-      };
+    /* --- 流星轨迹：直线斜向下降（原神祈愿流星是直线，不是弧线） --- */
+    function lineOf(x0, y0, x1, y1) { return { x0: x0, y0: y0, x1: x1, y1: y1 }; }
+    function lineHero() { return lineOf(.08 * W, .18 * H, .88 * W, .56 * H); }   /* 约 46° 斜向下，落点在画面右中 */
+    function lineRandom() {
+      var ang = (38 + Math.random() * 12) * Math.PI / 180;                       /* 38°–50° 的平行斜线族 */
+      var sx = (-.18 - Math.random() * .10) * W;
+      var sy = (.02 + Math.random() * .34) * H;
+      var span = 1.18 * W + Math.random() * .18 * W;
+      return lineOf(sx, sy, sx + span, sy + span * Math.tan(ang));
     }
-    function arcHero() {
-      return { x0: .10 * W, y0: .30 * H, x1: .34 * W, y1: .01 * H, x2: .60 * W, y2: .10 * H, x3: .76 * W, y3: .48 * H };
-    }
-    function arcRandom() {
-      var sx = -.06 * W - Math.random() * .16 * W, sy = (.04 + Math.random() * .46) * H;
-      var ex = (.74 + Math.random() * .34) * W, ey = (.24 + Math.random() * .46) * H;
-      var bow = (Math.random() < .5 ? -1 : 1) * (.10 + Math.random() * .14) * H;
-      var my = (sy + ey) / 2;
-      return { x0: sx, y0: sy, x1: sx + (ex - sx) * .34, y1: my + bow, x2: sx + (ex - sx) * .68, y2: my + bow, x3: ex, y3: ey };
-    }
-    function meteorS(t, dur) {
-      var k = Math.max(0, Math.min(1, t / dur));
-      if (k < .20) { var u = k / .20; return .09 * u * u; }
-      if (k < .68) { var v = (k - .20) / .48; return .09 + .63 * v; }
-      var w = (k - .68) / .32; return .72 + .28 * w * w;
-    }
-    function meteorScale(k) {
-      if (k < .68) return .35 + .65 * Math.min(1, k / .68);
-      var u = Math.min(1, (k - .68) / .32);
-      return 1 + .85 * u * u;
-    }
+    function meteorS(k) { return .45 * k + .55 * k * k; }                        /* 轻微加速：起速 45%，末速 145% */
+    function meteorScale(k) { return .42 + .92 * Math.pow(k, 1.15); }             /* 由远及近：小 → 大 */
 
     function launch(o) {
-      var m = {
-        t0: o.t0, dur: o.dur, tier: o.tier || 3, from: o.from || 3, arc: o.arc, hero: !!o.hero,
+      meteors.push({
+        t0: o.t0, dur: o.dur, line: o.line, heavy: !!o.heavy,
         onFlash: o.onFlash || null, prev: null, spl: 0, dead: false,
-        upDone: false, goldDone: false, flashDone: false, rot: Math.random() * 6.283
-      };
-      meteors.push(m);
-      return m;
+        flashDone: false, rot: Math.random() * 6.283
+      });
     }
 
     function addRing(x, y, color, r1, lw) {
-      rings.push({ x: x, y: y, t: performance.now(), dur: 560, r0: 6, r1: r1, c: color, lw: lw || 2.4 });
+      rings.push({ x: x, y: y, t: performance.now(), dur: 620, r0: 6, r1: r1, c: color, lw: lw || 2.4 });
     }
-    function spawnSpark(x, y, tier, sc) {
+    function spawnSpark(x, y, sc) {
       if (parts.length > 240 * density) return;
-      var sp = (sprites[tier] || sprites[3]).spark;
-      parts.push({ x: x + rand(-6, 6) * sc, y: y + rand(-6, 6) * sc, vx: rand(-46, 46), vy: rand(-18, 46), life: 0, max: rand(360, 980), s: rand(5, 13) * (.7 + .3 * sc), sp: sp, tw: rand(0, 6.283) });
+      parts.push({ x: x + rand(-6, 6) * sc, y: y + rand(-6, 6) * sc, vx: rand(-40, 40), vy: rand(-14, 40), life: 0, max: rand(420, 1100), s: rand(5, 13) * (.7 + .3 * sc), sp: sprites.spark, tw: rand(0, 6.283) });
     }
-    function spawnBurst(x, y, n, tier, speed) {
-      var sp = (sprites[tier] || sprites[3]).spark;
+    function spawnBurst(x, y, n, speed) {
       for (var i = 0; i < n; i++) {
         var a = Math.random() * 6.283, v = speed * (.3 + Math.random());
-        parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(420, 920), s: rand(6, 15), sp: sp, tw: rand(0, 6.283) });
+        parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(460, 980), s: rand(6, 15), sp: sprites.spark, tw: rand(0, 6.283) });
       }
     }
-    function doFlash(p, tier) {
+    function doFlash(p, mult) {
       var now = performance.now();
       flash = { x: p.x, y: p.y, t: now, dur: 760 };
-      rings.push({ x: p.x, y: p.y, t: now, dur: 640, r0: 10, r1: Math.max(W, H) * .58, c: GTIER[tier].main, lw: 4 });
-      spawnBurst(p.x, p.y, tier === 5 ? 64 : 38, tier, 230);
+      rings.push({ x: p.x, y: p.y, t: now, dur: 640, r0: 10, r1: Math.max(W, H) * .58, c: GOLD.main, lw: 4 });
+      spawnBurst(p.x, p.y, Math.round(64 * mult), 230 * mult);
     }
 
     function drawStars(now) {
@@ -1365,11 +1394,11 @@
     }
 
     function drawMeteors(now, dt) {
-      /* 尾迹画布逐帧指数衰减 → 天然渐隐拖尾（与帧率无关） */
+      /* 尾迹画布逐帧指数衰减 → 天然渐隐长拖尾（与帧率无关，τ=1100ms 让金色长尾更舒展） */
       tctx.save();
       tctx.setTransform(td, 0, 0, td, 0, 0);
       tctx.globalCompositeOperation = "destination-out";
-      tctx.fillStyle = "rgba(0,0,0," + (1 - Math.exp(-dt / 560)).toFixed(4) + ")";
+      tctx.fillStyle = "rgba(0,0,0," + (1 - Math.exp(-dt / 1100)).toFixed(4) + ")";
       tctx.fillRect(0, 0, W, H);
       tctx.restore();
 
@@ -1380,75 +1409,58 @@
         var t = now - m.t0, kf = t / m.dur;
         if (kf > 1.3) { m.dead = true; continue; }
 
-        var s = meteorS(t, m.dur), p = bez(m.arc, s), sc = meteorScale(Math.min(1, kf));
+        var k = Math.min(1, kf), s = meteorS(k);
+        var p = { x: m.line.x0 + (m.line.x1 - m.line.x0) * s, y: m.line.y0 + (m.line.y1 - m.line.y0) * s };
+        var sc = meteorScale(k) * (m.heavy ? 1.22 : .90);
 
-        var widen = 0, col = 0;
-        if (m.tier === 5 && kf >= .60) widen = Math.min(1, (kf - .60) / .12);
-        var ca = m.tier === 5 ? .72 : .62;
-        if (m.tier >= 4 && kf >= ca) col = Math.min(1, (kf - ca) / .12);
-
-        if (!m.upDone && m.tier >= 4 && kf >= (m.tier === 5 ? .60 : .62)) {
-          m.upDone = true;
-          if (m.tier === 5) { addRing(p.x, p.y, "#ffffff", 88, 2.4); spawnBurst(p.x, p.y, 14, 3, 40); }
-          else { addRing(p.x, p.y, GTIER[4].main, 130, 2.8); spawnBurst(p.x, p.y, 26, 4, 72); sfxReveal(); }
-        }
-        if (m.tier === 5 && !m.goldDone && kf >= .72) {
-          m.goldDone = true;
-          addRing(p.x, p.y, GTIER[5].main, 200, 3.6);
-          addRing(p.x, p.y, "#ffffff", 118, 2.2);
-          spawnBurst(p.x, p.y, 44, 5, 150);
-          sfxReveal();
-        }
         if (!m.flashDone && t >= m.dur) {
           m.flashDone = true; m.dead = true;
-          if (m.hero) { doFlash(p, m.tier); if (m.onFlash) m.onFlash(); }
-          else { addRing(p.x, p.y, GTIER[m.tier].main, 90, 2); spawnBurst(p.x, p.y, 14, m.tier, 60); }
+          if (m.onFlash) { doFlash(p, m.heavy ? 1.25 : 1); m.onFlash(); }
+          else { addRing(p.x, p.y, GOLD.main, 90, 2); spawnBurst(p.x, p.y, 14, 60); }
           continue;
         }
 
-        var cMain = hexMix(GTIER[m.from].main, GTIER[m.tier].main, col);
-        var cCore = hexMix("#ffffff", GTIER[m.tier].core, col);
-        var wb = 2.4 + 1.7 * Math.min(1, kf);
-        var w = wb * (1 + .95 * widen) * (1 + .35 * col);
-        if (m.tier === 5) w *= 1 + .6 * col;
+        var w = (2.4 + 3.4 * Math.pow(k, 1.3)) * (m.heavy ? 1.3 : .74);   /* 尾宽随时间变粗：细 → 粗；压轴更粗 */
 
-        /* 尾迹（低分辨率尾迹画布，叠加发光） */
+        /* 尾迹（低分辨率尾迹画布）：金色外晕 + 金色主体用 source-over 上色（保持金色不泛白），
+           白热芯用 lighter 叠在中间，形成「白热核心 + 金尾」 */
         tctx.save();
-        tctx.globalCompositeOperation = "lighter";
         tctx.lineCap = "round";
         if (m.prev) {
-          tctx.strokeStyle = hexGlow(cMain, .18 + .12 * widen); tctx.lineWidth = w * 3.6;
+          tctx.globalCompositeOperation = "source-over";
+          tctx.strokeStyle = hexGlow(GOLD.main, .20); tctx.lineWidth = w * 3.6;
           tctx.beginPath(); tctx.moveTo(m.prev.x, m.prev.y); tctx.lineTo(p.x, p.y); tctx.stroke();
-          tctx.strokeStyle = hexGlow(cMain, .50 + .14 * col); tctx.lineWidth = w;
+          tctx.strokeStyle = hexGlow(GOLD.main, .68); tctx.lineWidth = w;
           tctx.beginPath(); tctx.moveTo(m.prev.x, m.prev.y); tctx.lineTo(p.x, p.y); tctx.stroke();
-          tctx.strokeStyle = hexGlow(cCore, .78); tctx.lineWidth = Math.max(1, w * .42);
+          tctx.globalCompositeOperation = "lighter";
+          tctx.strokeStyle = hexGlow(GOLD.core, .60); tctx.lineWidth = Math.max(1, w * .4);
           tctx.beginPath(); tctx.moveTo(m.prev.x, m.prev.y); tctx.lineTo(p.x, p.y); tctx.stroke();
         }
-        var hs = 64 * sc;
-        tctx.globalAlpha = .55;
-        tctx.drawImage(sprites[col > .5 ? m.tier : m.from].glow, p.x - hs / 2, p.y - hs / 2, hs, hs);
+        var hs = 78 * sc;
+        tctx.globalCompositeOperation = "source-over";
+        tctx.globalAlpha = m.heavy ? .24 : .14;
+        tctx.drawImage(sprites.tglow, p.x - hs / 2, p.y - hs / 2, hs, hs);
+        tctx.globalAlpha = 1;
         tctx.restore();
         m.prev = p;
 
-        /* 头部光晕 + 十字星芒（主画布，叠加） */
+        /* 头部光晕 + 白热核心 + 十字星芒（主画布，叠加） */
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         var gs = 128 * sc;
-        if (col < 1) { ctx.globalAlpha = 1 - col; ctx.drawImage(sprites[m.from].glow, p.x - gs / 2, p.y - gs / 2, gs, gs); }
-        if (col > 0) { ctx.globalAlpha = col; ctx.drawImage(sprites[m.tier].glow, p.x - gs / 2, p.y - gs / 2, gs, gs); }
-        ctx.globalAlpha = 1;
-        var cs = 42 * sc;
-        ctx.drawImage(sprites[m.tier].core, p.x - cs / 2, p.y - cs / 2, cs, cs);
-        var ss = (88 + 64 * widen + 70 * col) * sc;
+        ctx.drawImage(sprites.glow, p.x - gs / 2, p.y - gs / 2, gs, gs);
+        var cs = 44 * sc;
+        ctx.drawImage(sprites.core, p.x - cs / 2, p.y - cs / 2, cs, cs);
+        var ss = 96 * sc;
         ctx.save();
-        ctx.translate(p.x, p.y); ctx.rotate(m.rot + now * .0006);
-        ctx.globalAlpha = .85;
-        ctx.drawImage(sprites[col > .5 ? m.tier : m.from].spark, -ss / 2, -ss / 2, ss, ss);
+        ctx.translate(p.x, p.y); ctx.rotate(m.rot + now * .0005);
+        ctx.globalAlpha = .8;
+        ctx.drawImage(sprites.spark, -ss / 2, -ss / 2, ss, ss);
         ctx.restore();
         ctx.restore();
 
-        m.spl += dt * .040 * density * (1 + widen + col);
-        while (m.spl >= 1) { m.spl -= 1; spawnSpark(p.x, p.y, col > .5 ? m.tier : m.from, sc); }
+        m.spl += dt * .032 * density * (m.heavy ? 1.3 : .8);
+        while (m.spl >= 1) { m.spl -= 1; spawnSpark(p.x, p.y, sc); }
       }
     }
 
@@ -1462,7 +1474,7 @@
         var k = p.life / p.max;
         if (k >= 1) { parts.splice(i, 1); continue; }
         p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000;
-        p.vy += 34 * dt / 1000; p.vx *= 1 - .6 * dt / 1000;
+        p.vy += 30 * dt / 1000; p.vx *= 1 - .6 * dt / 1000;
         var a = Math.pow(1 - k, 1.4) * (.55 + .45 * Math.sin(p.tw + k * 11));
         if (a <= .01) continue;
         var s = p.s * (1 - .45 * k);
@@ -1540,12 +1552,12 @@
         raf = requestAnimationFrame(frame);
       },
       launch: launch,
-      arcHero: arcHero,
-      arcRandom: arcRandom,
-      abort: function (tier) {
+      lineHero: lineHero,
+      lineRandom: lineRandom,
+      abort: function () {
         meteors = [];
-        flash = { x: W / 2, y: H * .46, t: performance.now(), dur: 620 };
-        spawnBurst(W / 2, H * .46, 30, tier || 5, 180);
+        flash = { x: W * .58, y: H * .44, t: performance.now(), dur: 620 };
+        spawnBurst(W * .58, H * .44, 34, 200);
       },
       stop: function () {
         running = false;
@@ -1557,15 +1569,6 @@
     };
   })();
   window.addEventListener("resize", function () { GachaSky.resize(); });
-
-  function gachaTierOf(opts) {
-    if (opts && opts.tier) return opts.tier;
-    if (opts && opts.last) return 5;
-    var id = (opts && opts.drawer && opts.drawer.id) || "";
-    var h = 7;
-    for (var i = 0; i < id.length; i++) h = (h * 131 + id.charCodeAt(i)) % 1009;
-    return h < 300 ? 3 : (h < 750 ? 4 : 5);
-  }
 
   function closeGacha() {
     var ov = $("gacha");
@@ -1583,7 +1586,7 @@
     if (gachaOpts && gachaOpts.countdown) {
       gachaPhase = "reveal";
       fl.classList.add("on");
-      setOverride("sneaky"); sfxPrank(); confettiRain(70);
+      sfxWishBurst(); confettiRain(70);
       if (fast) { finishGacha(); return; }
       gachaLater(function () { ov.classList.add("out"); }, 330);
       gachaLater(function () { var cb = gachaDone; gachaDone = null; if (cb) cb(); }, 400);
@@ -1593,8 +1596,8 @@
     gachaPhase = "reveal";
     ov.classList.add("reveal", "shake");
     fl.classList.add("on");
-    if (fast) GachaSky.abort(gachaTier);
-    setOverride("sneaky"); sfxPrank();
+    if (fast) GachaSky.abort();
+    sfxWishBurst();
     gachaLater(function () { ov.classList.remove("shake"); fl.classList.remove("on"); }, 720);
     var card = $("gachaCard");
     if (fast) {
@@ -1604,13 +1607,14 @@
       card.querySelector(".gc-inner").style.transition = "";
       gachaLater(function () { card.classList.add("flipped"); }, 420);
     }
-    gachaLater(function () { sfxReveal(); confettiRain(50); gachaPhase = "hold"; }, fast ? 90 : 1200);
+    gachaLater(function () { sfxWishGold(); confettiRain(50); gachaPhase = "hold"; }, fast ? 90 : 1200);
     $("gachaCta").textContent = gachaLast ? "完成 🎉" : "下一位 →";
   }
 
   function openGacha(opts) {
     if (liveReduce()) { if (opts.onDone) opts.onDone(); return; }
-    setOverride("monkeys"); ensureSound();
+    ensureSound(); sfxWishWhoosh();
+    gachaLater(function () { sfxWishShimmer(); }, Math.round(GACHA_DUR * 0.55));
     gachaClear();
     gachaOpts = opts; gachaDone = opts.onDone || null; gachaLast = !!opts.last;
     var ov = $("gacha");
@@ -1620,10 +1624,8 @@
     $("gachaCard").querySelector(".gc-inner").style.transition = "";
     $("gachaFlash").classList.remove("on");
 
-    gachaTier = opts.countdown ? 5 : gachaTierOf(opts);
-    ov.setAttribute("data-tier", String(gachaTier));
     if (!opts.countdown) {
-      $("gachaFront").innerHTML = '<div class="g-stars">' + (gachaTier === 5 ? "★★★★★" : gachaTier === 4 ? "★★★★" : "★★★") + '</div>' +
+      $("gachaFront").innerHTML = '<div class="g-stars">★★★★★</div>' +
         '<div class="who">' + personHtml(opts.drawer) + '</div><div class="cap">抽到</div><div class="gift">🎁</div>' +
         '<div class="to">' + personHtml(opts.giver) + '</div><div class="cap">的礼物</div>';
     }
@@ -1633,25 +1635,24 @@
     gachaPhase = "fly";
     var start = performance.now() + 280;
     if (opts.countdown) {
-      /* 多人开奖 = 流星雨：n 颗流星依次划过，最亮一颗（金）压轴预告最高稀有度 */
+      /* 多人开奖 = 全金流星雨：n 颗金色流星依次斜向划过，最后一颗更粗更亮压轴（无稀有度区分） */
       var n = Math.max(2, Math.min(10, state.people.length || 10));
       for (var i = 0; i < n; i++) {
         (function (i) {
           var final = i === n - 1;
-          var tr = final ? 5 : (Math.random() < .42 ? 3 : 4);
           GachaSky.launch({
-            t0: start + i * 120 + (final ? 220 : 0),
-            dur: final ? 2300 : 1600,
-            tier: tr, from: 3, hero: final,
-            arc: final ? GachaSky.arcHero() : GachaSky.arcRandom(),
+            t0: start + i * GACHA_GAP + (final ? 240 : 0),
+            dur: final ? GACHA_DUR : 2400,
+            heavy: final,
+            line: final ? GachaSky.lineHero() : GachaSky.lineRandom(),
             onFlash: final ? function () { gachaReveal(false); } : null
           });
         })(i);
       }
     } else {
       GachaSky.launch({
-        t0: start, dur: 2300, tier: gachaTier, from: 3, hero: true,
-        arc: GachaSky.arcHero(),
+        t0: start, dur: GACHA_DUR, heavy: true,
+        line: GachaSky.lineHero(),
         onFlash: function () { gachaReveal(false); }
       });
     }
@@ -1663,7 +1664,6 @@
     gachaReveal(true);
   }
   function liveReduce() { return reduceMotion || userReduce || !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
-
   /* ---------- 步骤3 结果 ---------- */
   function renderPairs() {
     var box = $("pairs"); box.innerHTML = "";
@@ -2301,6 +2301,10 @@
   var savedTheme = "daily"; try { savedTheme = localStorage.getItem(THEME_KEY) || "daily"; } catch (e) {}
   applyTheme(savedTheme, false);
   updateMusicBtn();
+  /* 启动时恢复本机导入曲（无手动选曲时即为固定默认） */
+  idbGet("custom", function (rec) {
+    if (rec && rec.blob && !bgmTrackId) applyCustomFile(rec.blob, rec.name, false);
+  });
   renderMembers();
   goStep(state.pairs ? 3 : state.step);
 })();
