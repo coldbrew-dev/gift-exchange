@@ -284,7 +284,7 @@
     60% { opacity: 1; transform: translate(calc(var(--dx) * -3), -28px) rotate(calc(var(--sr) * -.35)) scale(1.06); }
     100% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--dr)) scale(1); }
   }
-  .g-video { position: absolute; inset: 0; display: none; overflow: hidden; background: #04050d; }
+  .g-video { position: absolute; inset: 0; z-index: 2; display: none; overflow: hidden; background: #04050d; }
   #gacha.video .g-video { display: block; }
   #gachaVideo { position: absolute; left: 50%; top: 50%; display: block; transform: translate(-50%, -50%); object-fit: cover; background: #04050d; }
   #gachaVideo.rot { transform: translate(-50%, -50%) rotate(90deg); }
@@ -321,9 +321,19 @@
   @keyframes g-pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
   .g-cta { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); border: 0; border-radius: 999px; padding: 13px 34px; font-size: 16px; font-weight: 700; font-family: inherit; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 8px 26px rgba(0,0,0,.4); cursor: pointer; display: none; }
   #gacha.reveal .g-cta { display: block; animation: g-pop .5s cubic-bezier(.2,1.4,.3,1) .5s backwards; }
-  .g-skip { position: absolute; right: 14px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 4; min-width: 96px; min-height: 46px; padding: 11px 20px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #ffe08a, #f0a92e); color: #2a1c05; font-size: 16px; font-weight: 800; font-family: inherit; letter-spacing: 1px; box-shadow: 0 8px 24px rgba(0,0,0,.55), 0 0 0 2px rgba(255,255,255,.18); cursor: pointer; }
-  .g-skip:active { transform: scale(.96); }
+  .g-video-ui { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; }
+  .g-video-ui.rot { transform: translate(-50%, -50%) rotate(90deg); }
+  /* 跳过：融入画面的半透明白字，随视频横版坐标系旋转（横过手机看时为正向），热区 ≥44px */
+  .g-skip { position: absolute; top: 10px; right: 14px; z-index: 4; min-width: 84px; min-height: 44px; padding: 10px 16px; border: 0; background: transparent; color: rgba(255,255,255,.82); font-size: 15px; font-weight: 600; font-family: inherit; letter-spacing: 1px; text-shadow: 0 1px 8px rgba(0,0,0,.65), 0 0 3px rgba(0,0,0,.6); cursor: pointer; pointer-events: auto; }
+  .g-skip:active { color: #fff; }
   #gacha.reveal .g-skip { display: none; }
+  /* 加载态（竖屏正向）：主题色光晕 + 转圈 + 进度文字；canplay 前 / waiting / stalled 期间显示，避免白屏 */
+  .g-video-load { position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #05070f; color: #fff; }
+  .g-video-load.on { display: flex; }
+  .g-video-load::before { content: ""; position: absolute; left: 50%; top: 46%; width: 70vmin; height: 70vmin; transform: translate(-50%, -50%); border-radius: 50%; background: var(--accent-2, #ffd76a); opacity: .22; filter: blur(48px); }
+  .g-video-load > * { position: relative; }
+  .g-vload-spin { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.22); border-top-color: var(--accent-2, #ffd76a); animation: g-spin .9s linear infinite; }
+  .g-video-load b { font-size: 15px; font-weight: 600; letter-spacing: 1px; color: rgba(255,255,255,.92); text-shadow: 0 1px 8px rgba(0,0,0,.5); }
   .rain-p { position: fixed; top: -24px; width: 10px; height: 16px; z-index: 96; pointer-events: none; animation: rainfall linear forwards; }
   @keyframes rainfall { to { transform: translateY(112vh) rotate(720deg); } }
   @media (max-width: 420px) { .steps { gap: 4px; } .step { font-size: 12px; gap: 4px; } .step .bar { width: 10px; } .step .dot { width: 20px; height: 20px; } }
@@ -337,7 +347,9 @@
 <div id="gacha" aria-hidden="true">
   <div class="g-shuffle" id="gachaShuffle" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="g-video" id="gachaVideoWrap" aria-hidden="true">
-    <video id="gachaVideo" src="./assets/wish-gold.mp4" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+    <video id="gachaVideo" poster="./assets/wish-gold-poster.jpg" playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+    <div class="g-video-ui" id="gachaVideoUi"><button class="g-skip" id="gachaSkip">跳过 ⏩</button></div>
+    <div class="g-video-load" id="gachaVideoLoad"><span class="g-vload-spin"></span><b id="gachaVideoLoadTxt">加载出金动画…</b></div>
   </div>
   <div class="g-stage">
     <div class="g-cardwrap"><div class="g-rays"></div>
@@ -348,7 +360,6 @@
     </div>
   </div>
   <div class="g-flash" id="gachaFlash"></div>
-  <button class="g-skip" id="gachaSkip">跳过 ⏩</button>
   <button class="g-cta" id="gachaCta">下一位 →</button>
 </div>
 <div id="settings" aria-hidden="true">
@@ -374,7 +385,7 @@
       </div>
       <input type="file" id="bgmFile" accept="audio/*" style="display:none" />
       <p class="hint center" id="bgmHint" style="display:none;margin:6px 0 0"></p>
-      <p class="sheet-note">默认轻柔八音盒，开奖/起哄不换曲。🎵 本机歌导入一次=本机固定默认（仅本机播放，不上传）；局域网打开自动用局域网里的歌。管乐公有领域。</p>
+      <p class="sheet-note">默认《橘子海 · 夏日漱石》4:24，内置本站、无缝循环。🎵 本机歌导入一次=本机固定默认（仅本机播放，不上传）。管乐公有领域。</p>
     </section>
     <section class="set-sec">
       <h3>动效</h3>
@@ -435,6 +446,9 @@
           <button class="btn block" id="ocrRunBtn" disabled>识别</button>
         </div>
         <div class="hint" id="ocrStatus"></div>
+        <div class="row" id="ocrRetryRow" style="display:none;margin-top:8px">
+          <button class="btn ghost sm block" id="ocrRetryBtn" type="button">重试</button>
+        </div>
         <div id="ocrResult" style="display:none">
           <label class="field" style="margin-top:12px">核对后添加</label>
           <div id="ocrNames"></div>
@@ -504,7 +518,7 @@
       <div id="bgmSheet"><div class="sheet">
         <div class="sheet-head">选背景音乐<button class="sheet-x" id="bgmSheetX" aria-label="关闭">✕</button></div>
         <div id="bgmList"></div>
-        <p class="sheet-note">默认固定一首不换曲 · 本机歌可导入自有音源 · 首次播放后离线可用 · 管乐公有领域 / 搞怪曲 CC BY 4.0</p>
+        <p class="sheet-note">默认《橘子海 · 夏日漱石》（263 秒无缝循环，已内置本站）· 本机歌可导入自有音源 · 首次播放后离线可用 · 管乐公有领域</p>
       </div></div>
       <div id="listBox" style="display:none">
         <div class="pairs" id="pairs"></div>
@@ -670,7 +684,7 @@
   var audioCtx = null, sfxGain = null;
   var bgmEl = null, bgmKind = "synth", synthUrl = null, synthTheme = null, customUrl = null;
   var BGM_TRACKS = [
-    { id: "box", em: "🎼", name: "八音盒", desc: "轻柔 · 默认", dur: "循环", file: null, title: "节日旋律（本机合成）", artist: "心意盲盒", group: "轻柔 · 默认" },
+    { id: "box", em: "🎼", name: "橘子海 · 夏日漱石", desc: "轻柔 · 默认", dur: "4:24", file: "./assets/bgm-box.mp3", title: "橘子海 · 夏日漱石", artist: "橘子海 Orange Ocean（owner 授权内置）", group: "轻柔 · 默认" },
     { id: "carnival", em: "🎪", name: "马戏狂欢", desc: "欢快 · 开场热身", dur: "2:03", file: "./assets/bgm-carnival.mp3", title: "Belford's Carnival March", artist: "U.S. Navy Band（公有领域）", group: "经典管乐 · 仪式感" },
     { id: "eagle", em: "🎺", name: "双鹰旗下", desc: "喜庆 · 进行曲", dur: "2:43", file: "./assets/bgm-doubleeagle.mp3", title: "Under the Double Eagle", artist: "U.S. Navy Band（公有领域）", group: "经典管乐 · 仪式感" },
     { id: "xmas", em: "🔔", name: "圣诞欢铃", desc: "欢快 · 圣诞颂歌", dur: "0:53", file: "./assets/bgm-xmas.mp3", title: "We Wish You a Merry Christmas", artist: "U.S. Marine Band（公有领域）", group: "经典管乐 · 仪式感" },
@@ -931,54 +945,7 @@
     [784, 988, 1175, 1568].forEach(function (f, i) { bell(f, t + 0.45 + i * 0.07, 0.5, 0.4, sfxGain, "triangle"); });
   }
   /* ---------- 祈愿式抽奖音效（合成，无版权素材）：启动风声→升格微光→爆闪→金色和弦 ---------- */
-  var noiseBuf = null;
-  function noise(c) {
-    if (!noiseBuf) {
-      noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-      var d = noiseBuf.getChannelData(0);
-      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    var s = c.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s;
-  }
-  function sfxWishWhoosh() {
-    var c = ensureSound(); if (!c) return; var t = c.currentTime;
-    var s = noise(c), f = c.createBiquadFilter(), g = c.createGain();
-    f.type = "bandpass"; f.Q.value = 1.1;
-    f.frequency.setValueAtTime(260, t);
-    f.frequency.exponentialRampToValueAtTime(2600, t + 1.15);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.32, t + 0.5);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
-    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + 1.4);
-    bell(196, t, 1.2, 0.18, sfxGain, "sine"); bell(294, t + 0.15, 1.1, 0.14, sfxGain, "sine");
-  }
-  function sfxWishShimmer() {
-    var c = ensureSound(); if (!c) return; var t = c.currentTime;
-    [1568, 1760, 2093, 2349, 2637].forEach(function (f, i) { bell(f, t + i * 0.09, 0.5, 0.16, sfxGain, "sine"); });
-    var s = noise(c), f = c.createBiquadFilter(), g = c.createGain();
-    f.type = "highpass"; f.frequency.value = 5200;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.1, t + 0.35);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + 1);
-  }
-  function sfxWishBurst() {
-    var c = ensureSound(); if (!c) return; var t = c.currentTime;
-    var s = noise(c), f = c.createBiquadFilter(), g = c.createGain();
-    f.type = "lowpass";
-    f.frequency.setValueAtTime(9000, t);
-    f.frequency.exponentialRampToValueAtTime(500, t + 0.45);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t); s.stop(t + 0.55);
-    [2093, 1760, 1318, 1046].forEach(function (fr, i) { bell(fr, t + 0.03 + i * 0.05, 0.35, 0.22, sfxGain, "sine"); });
-  }
-  function sfxWishGold() {
-    var c = ensureSound(); if (!c) return; var t = c.currentTime;
-    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f, i) { bell(f, t + i * 0.07, 1.3, 0.4, sfxGain); });
-    [2093, 2637, 3136].forEach(function (f, i) { bell(f, t + 0.4 + i * 0.11, 0.8, 0.14, sfxGain, "sine"); });
-  }
+  /* 抽奖不再加合成音效：只留出金视频原声（owner 要求）；起哄滑哨与海报音保留 */
   /* 朋友起哄：彩带 + 整蛊滑哨，BGM 保持默认曲不换 */
   function heckle() {
     if (!soundOn) { toast("先开 🔊 再起哄"); return; }
@@ -1189,31 +1156,123 @@
   function gachaClear() { gachaTimers.forEach(clearTimeout); gachaTimers = []; }
   function gachaLater(fn, ms) { gachaTimers.push(setTimeout(fn, ms)); }
 
+  var gachaVideoBlobUrl = null, gachaVideoPrefetching = false, gachaVideoAbort = null;
+  var gachaVidStallT = 0, gachaVidBuffering = false, gachaVidPoll = 0;
+  var gachaVidLastCt = -1, gachaVidLastBuf = -1, gachaVidStuckN = 0, gachaVidStartT = 0;
+  /* 预取：页面空闲 / 进入第 2 步时先把 1.69MB 视频拉进缓存（fetch→blob，之后 v.src 直接走本机内存），
+     不再等点「抽牌」才开始下载 */
+  function gachaVideoPrefetch() {
+    if (gachaVideoBlobUrl || gachaVideoPrefetching || gachaPhase === "video") return;
+    if (typeof fetch !== "function" || !window.URL || !URL.createObjectURL) return;
+    gachaVideoPrefetching = true;
+    var ctl = (typeof AbortController === "function") ? new AbortController() : null;
+    gachaVideoAbort = ctl;
+    fetch(GACHA_VIDEO_SRC, { credentials: "same-origin", signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.blob();
+    }).then(function (b) {
+      if (gachaVideoBlobUrl) return;
+      gachaVideoBlobUrl = URL.createObjectURL(b);
+      /* 预取完成就先把 blob 挂到 video 并 load()：点击「抽牌」时首帧/缓冲已就绪，不再白屏等待。
+         若此刻已在播放（预取比点击慢），不打断当前播放，blob 留给下一位使用。 */
+      if (gachaPhase !== "video") {
+        var v = $("gachaVideo");
+        if (v && v.getAttribute("data-src") !== gachaVideoBlobUrl) {
+          v.setAttribute("data-src", gachaVideoBlobUrl);
+          v.src = gachaVideoBlobUrl;
+          try { v.load(); } catch (e) {}
+        }
+      }
+    }).catch(function () {}).then(function () { gachaVideoPrefetching = false; if (gachaVideoAbort === ctl) gachaVideoAbort = null; });
+  }
+  window.addEventListener("load", function () { setTimeout(gachaVideoPrefetch, 400); });
+  (function () {
+    var p2 = $("panel2");
+    if (!p2) return;
+    if (window.MutationObserver) new MutationObserver(function () {
+      if (p2.classList.contains("show")) gachaVideoPrefetch();
+    }).observe(p2, { attributes: true, attributeFilter: ["class"] });
+    if (p2.classList.contains("show")) gachaVideoPrefetch();
+  })();
+
   function gachaVideoEl() {
     var v = $("gachaVideo");
-    if (v && !v.getAttribute("src")) v.setAttribute("src", GACHA_VIDEO_SRC);
+    if (!v) return null;
+    if (gachaVideoBlobUrl) {
+      if (v.getAttribute("data-src") !== gachaVideoBlobUrl) { v.setAttribute("data-src", gachaVideoBlobUrl); v.src = gachaVideoBlobUrl; }
+    } else {
+      /* 预取还没完成就点了「抽牌」：直接走网络流播（仍在用户手势内起播）；同时取消进行中的预取 fetch，
+         避免同一份 1.69MB 视频并发下载两份互相抢带宽（慢网首开更慢）。视频播完后 closeGacha 会再补一次预取。 */
+      if (gachaVideoAbort) { try { gachaVideoAbort.abort(); } catch (e) {} gachaVideoAbort = null; gachaVideoPrefetching = false; }
+      if (!v.getAttribute("src")) v.setAttribute("src", GACHA_VIDEO_SRC);
+    }
     return v;
   }
   function gachaVideoStop() {
     var v = $("gachaVideo");
+    if (gachaVidStallT) { clearTimeout(gachaVidStallT); gachaVidStallT = 0; }
+    if (gachaVidPoll) { clearInterval(gachaVidPoll); gachaVidPoll = 0; }
+    gachaVidBuffering = false;
+    gachaVideoLoad(false);
     if (!v) return;
-    v.onended = null; v.onerror = null;
+    v.onended = null; v.onerror = null; v.onplaying = null; v.onwaiting = null; v.onstalled = null; v.onprogress = null; v.oncanplay = null; v.ontimeupdate = null;
     try { v.pause(); } catch (e) {}
+  }
+  /* 加载态：加载完/起播前（readyState<3）、开场前 0.2s（视频前 0.15s 是白帧）、或 waiting/stalled 期间显示，避免白屏 */
+  function gachaVideoLoad(show) {
+    var el = $("gachaVideoLoad");
+    if (el) el.classList.toggle("on", !!show);
+  }
+  function gachaVideoLoadTxt() {
+    var v = $("gachaVideo"), t = $("gachaVideoLoadTxt");
+    if (!t) return;
+    var pct = 0;
+    try { if (v && v.duration && v.buffered && v.buffered.length) pct = Math.round(v.buffered.end(v.buffered.length - 1) / v.duration * 100); } catch (e) {}
+    t.textContent = "加载出金动画…" + (pct > 0 && pct < 100 ? " " + pct + "%" : "");
+  }
+  function gachaVideoSync() {
+    var v = $("gachaVideo"), el = $("gachaVideoLoad");
+    if (!v || !el) return;
+    var loading = gachaPhase === "video" && (gachaVidBuffering || v.readyState < 3 || v.currentTime < 0.2);
+    el.classList.toggle("on", !!loading);
+    if (loading) gachaVideoLoadTxt();
+  }
+  function gachaVideoOnWait() {
+    if (gachaVidStallT) clearTimeout(gachaVidStallT);
+    gachaVidStallT = setTimeout(function () { gachaVidStallT = 0; gachaVidBuffering = true; gachaVideoSync(); }, 220);
+  }
+  function gachaVideoOnPlay() {
+    if (gachaVidStallT) { clearTimeout(gachaVidStallT); gachaVidStallT = 0; }
+    gachaVidBuffering = false;
+    gachaVideoSync();
+  }
+  /* 兜底②：卡住检测（每秒一次）——currentTime 与 buffered 都连续 8s 不前进（停顿/断流/ended 未触发），
+     或总时长超过 GACHA_DUR+30s 仍未结束 → 强制进入结果。慢网下只要还在缓冲/前进就不会被误切。 */
+  function gachaVideoStuckTick() {
+    if (gachaPhase !== "video") return;
+    var v = $("gachaVideo"); if (!v) return;
+    if (v.ended) { gachaReveal(false); return; }
+    var ct = v.currentTime || 0, buf = 0;
+    try { if (v.buffered && v.buffered.length) buf = v.buffered.end(v.buffered.length - 1); } catch (e) {}
+    var progressed = (!v.paused && ct > gachaVidLastCt + 0.1) || buf > gachaVidLastBuf + 0.05;
+    if (progressed) {
+      if (ct > gachaVidLastCt) gachaVidLastCt = ct;
+      if (buf > gachaVidLastBuf) gachaVidLastBuf = buf;
+      gachaVidStuckN = 0;
+    } else gachaVidStuckN++;
+    if (gachaVidStuckN >= 8 || (Date.now() - gachaVidStartT) > GACHA_DUR + 30000) { gachaReveal(false); return; }
+    gachaLater(gachaVideoStuckTick, 1000);
   }
   /* 横版 16:9 视频铺满竖屏：竖屏时把视频盒旋转 90°（宽=视口高、高=视口宽）铺满整屏，横过手机观看；
      横屏（含 Android 方向锁成功后）则不旋转、直接铺满。 */
   function gachaVideoLayout() {
-    var v = $("gachaVideo"); if (!v) return;
+    var v = $("gachaVideo"), ui = $("gachaVideoUi"); if (!v) return;
     var vw = window.innerWidth || 390, vh = window.innerHeight || 844;
-    if (vh >= vw) {
-      v.classList.add("rot");
-      v.style.width = vh + "px";
-      v.style.height = vw + "px";
-    } else {
-      v.classList.remove("rot");
-      v.style.width = vw + "px";
-      v.style.height = vh + "px";
-    }
+    var rot = vh >= vw, w = rot ? vh : vw, h = rot ? vw : vh;
+    if (rot) { v.classList.add("rot"); if (ui) ui.classList.add("rot"); }
+    else { v.classList.remove("rot"); if (ui) ui.classList.remove("rot"); }
+    v.style.width = w + "px"; v.style.height = h + "px";
+    if (ui) { ui.style.width = w + "px"; ui.style.height = h + "px"; }
   }
   /* Android 可用的渐进增强：尝试把屏幕方向锁到横屏（iOS / 无权限时静默失败，不影响旋转铺满方案） */
   function gachaOrientLock(on) {
@@ -1245,6 +1304,7 @@
     gachaOrientLock(false);
     gachaBgmDuck(false);
     gachaClear(); gachaPhase = "idle"; gachaOpts = null;
+    setTimeout(gachaVideoPrefetch, 700); /* 本次若走了网络流播（预取被取消），播完后补预取供下一位秒播 */
   }
   function finishGacha() { var cb = gachaDone; gachaDone = null; closeGacha(); if (cb) cb(); }
 
@@ -1257,7 +1317,7 @@
       gachaPhase = "reveal";
       ov.classList.remove("shuffle");
       fl.classList.add("on");
-      sfxWishBurst(); confettiRain(70);
+      confettiRain(70);
       if (fast) { finishGacha(); return; }
       gachaLater(function () { ov.classList.add("out"); }, 330);
       gachaLater(function () { var cb = gachaDone; gachaDone = null; if (cb) cb(); }, 400);
@@ -1272,7 +1332,6 @@
     ov.classList.remove("video", "shuffle");
     ov.classList.add("reveal", "shake");
     fl.classList.add("on");
-    sfxWishBurst();
     gachaLater(function () { ov.classList.remove("shake"); fl.classList.remove("on"); }, 720);
     var card = $("gachaCard");
     if (fast) {
@@ -1282,15 +1341,14 @@
       card.querySelector(".gc-inner").style.transition = "";
       gachaLater(function () { card.classList.add("flipped"); }, 420);
     }
-    gachaLater(function () { sfxWishGold(); confettiRain(50); gachaPhase = "hold"; }, fast ? 90 : 1200);
+    gachaLater(function () { confettiRain(50); gachaPhase = "hold"; }, fast ? 90 : 1200);
     $("gachaCta").textContent = gachaLast ? "完成 🎉" : "下一位 →";
   }
 
   function openGacha(opts) {
     if (liveReduce()) { if (opts.onDone) opts.onDone(); return; }
     gachaClear();
-    ensureSound(); sfxWishWhoosh();
-    gachaLater(function () { sfxWishShimmer(); }, Math.round(GACHA_DUR * 0.55));
+    ensureSound(); /* 只解锁音频通道/起 BGM，抽奖本身不加合成音效 */
     gachaOpts = opts; gachaDone = opts.onDone || null; gachaLast = !!opts.last;
     var ov = $("gacha");
     ov.classList.add("show");
@@ -1323,14 +1381,29 @@
     gachaBgmDuck(true);
     v.onended = function () { gachaReveal(false); };
     v.onerror = function () { gachaReveal(false); };
+    v.onplaying = gachaVideoOnPlay;
+    v.onwaiting = gachaVideoOnWait;
+    v.onstalled = gachaVideoOnWait;
+    v.oncanplay = function () { if (gachaPhase === "video") gachaVideoSync(); };
+    v.ontimeupdate = function () { if (gachaPhase === "video" && v.currentTime >= 0.2) gachaVideoSync(); };
+    v.onprogress = function () { if (gachaPhase === "video") gachaVideoLoadTxt(); };
+    gachaVideoSync();
+    /* timeupdate 约 4Hz 才来一次，起播后加载层要等到 ct>=0.2 的下一次 timeupdate 才隐藏；
+       这里 100ms 轮询一次，过渡到真实画面后立刻收起加载层（waiting 仍会由 onwaiting 重新盖上）。 */
+    if (gachaVidPoll) clearInterval(gachaVidPoll);
+    gachaVidPoll = setInterval(function () {
+      if (gachaPhase !== "video") { clearInterval(gachaVidPoll); gachaVidPoll = 0; return; }
+      gachaVideoSync();
+    }, 100);
     try { v.currentTime = 0; } catch (e) {}
     var pr = null;
     try { pr = v.play(); } catch (e) { gachaReveal(false); return; }
     if (pr && pr.catch) pr.catch(function () { gachaReveal(false); });
-    /* 兜底①：2.5s 内视频还没真的播起来（加载失败 / 被拦截 / 太慢）→ 直接出结果，不卡流程 */
-    gachaLater(function () { if (gachaPhase === "video" && (v.paused || v.readyState < 2)) gachaReveal(false); }, 2500);
-    /* 兜底②：视频时长（GACHA_DUR）+ 2.5s 后仍停在 video 阶段（ended 没触发等）→ 强制进入结果 */
-    gachaLater(function () { if (gachaPhase === "video") gachaReveal(false); }, GACHA_DUR + 2500);
+    /* 兜底①：8s 内视频还没真的播起来（加载失败 / 被拦截 / 太慢）→ 直接出结果，不卡流程 */
+    gachaLater(function () { if (gachaPhase === "video" && (v.readyState < 2 || v.currentTime < 0.05)) gachaReveal(false); }, 8000);
+    /* 兜底②：卡住检测（见 gachaVideoStuckTick）——慢网正常播放不误切，真卡死 8s 后出结果 */
+    gachaVidStartT = Date.now(); gachaVidLastCt = -1; gachaVidLastBuf = -1; gachaVidStuckN = 0;
+    gachaLater(gachaVideoStuckTick, 1000);
   }
 
   function gachaTap() {
@@ -1630,9 +1703,80 @@
   var OCR_LOCAL = "./assets/ocr/";   /* 同源本地资源（tesseract.min.js / worker.min.js / core / 4.0.0_best 模型） */
   var OCR_JS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
   var OCR_LANG_CDN = "https://tessdata.projectnaptha.com/4.0.0_best";
-  function ocrStatus(t) { $("ocrStatus").textContent = t || ""; }
+  var OCR_CORE_SIMD = OCR_LOCAL + "tesseract-core-simd-lstm.wasm.js";
+  var OCR_CORE_NOSIMD = OCR_LOCAL + "tesseract-core-lstm.wasm.js";   /* 非 SIMD 内核（Safari 16.4 之前 / 禁 SIMD webview / simd core 创建失败） */
+  var OCR_CACHE_METHODS = ["write", "readOnly", "none"];   /* 缓存降级链：私有模式 IDB 被禁时仍能跑 */
+  var OCR_FAIL_CODE = "";        /* 最近一次失败的场景类别（重试时据此换档） */
+  var OCR_STATUS_TEXT = "";      /* 当前进度文案（识别失败时保留在行首） */
+  var OCR_ERROR = null;          /* 最近一次真实失败：{ err, stage } */
+  var OCR_FAIL_TAG = "";         /* 最近一次失败所处档位 */
+  var OCR_FAIL_CORE = "";        /* 失败档位的内核类别：simd / nosimd / nosimd-fb / ""(CDN 或未到 worker 阶段) */
+  var OCR_FAIL_CACHE = "";       /* 失败档位的 cacheMethod：write / readOnly / none */
+  var OCR_WORKER_TAG = "";       /* 当前 worker 的档位（ocrMakeWorker 成功时记录；识别阶段失败时据此换下一档） */
+  var OCR_TIER_LIST = [];        /* 本次（重试序列内）完整档位表：["simd-write", ...] */
+  var OCR_BASE = 0;             /* 本次重试从档位表第几档开始（0 = 首档） */
+  var OCR_ATTEMPTS = 0;          /* 本次已尝试到第几档（相对 OCR_BASE） */
+  /* 档位表下标 → 记录失败档位（下次重试从下一档开始） */
+  function ocrSetFailTier(i) {
+    if (i < 0 || i >= OCR_TIER_LIST.length) return;
+    var tm = /^(simd|nosimd|nosimd-fb|cdn)-(\w+)$/.exec(OCR_TIER_LIST[i] || "");
+    if (tm) { OCR_FAIL_CORE = tm[1] === "cdn" ? "" : tm[1]; OCR_FAIL_CACHE = tm[2]; }
+  }
+  var ocrErrLock = false;        /* 引擎准备失败提示显示期间，不让进度文案覆盖 */
+  function ocrErrText(e) {
+    if (!e) return "未知错误";
+    if (typeof e === "string") return e.slice(0, 240);
+    if (e.message) return String(e.message).slice(0, 240);
+    if (e.code !== undefined) return "error code " + e.code;
+    try { return String(e).slice(0, 240); } catch (_) { return "未知错误"; }
+  }
+  function ocrClassify(err, tag) {
+    var s = String(err || "") + " " + (tag || "");
+    if (/NotReadableError|InvalidStateError|SecurityError|TransactionInactiveError|UnknownError|QuotaExceededError|IDBFactory|indexedDB|object store|database/i.test(s)) return "cache";
+    if (/Load failed|NetworkError|Failed to fetch|Network error while fetching|Response code|network/i.test(s)) return "network";
+    if (/WebAssembly|SIMD|wasm|core|memory access|runtime error/i.test(s)) return "core";
+    return "other";
+  }
+  function ocrHintFor(kind) {
+    if (kind === "cache") return "Safari 隐私浏览可能限制缓存，已改用无缓存模式，仍失败请点重试。";
+    if (kind === "network") return "资源加载被拦截或网络异常，请点重试；仍失败可换用系统浏览器或微信打开。";
+    if (kind === "core") return "识别内核与此浏览器不兼容，请点重试。";
+    return "请点重试；仍失败可换用系统浏览器或微信打开。";
+  }
+  function ocrBtn(show) { var rr = $("ocrRetryRow"); if (rr) rr.style.display = show ? "block" : "none"; }
+  /* 最终失败：真实错误文本 + 场景提示显示到 ocrStatus（保留当前进度文案在行首），并显示重试按钮 */
+  function ocrShowError(e, stage, tag) {
+    var err = ocrErrText(e);
+    var kind = ocrClassify(err, tag);
+    OCR_FAIL_CODE = kind;
+    OCR_ERROR = { err: err, stage: stage || "" };
+    OCR_FAIL_TAG = tag || "";
+    if (tag) ocrSetFailTier(OCR_BASE + Math.max(0, OCR_ATTEMPTS - 1));
+    $("ocrStatus").textContent = (OCR_STATUS_TEXT ? OCR_STATUS_TEXT + " " : "") + "识别失败：" + (stage ? "[" + stage + "] " : "") + err + "。" + ocrHintFor(kind);
+    ocrBtn(true);
+  }
+  /* 重试（「重试」按钮 / 再次点「开始识别」）：解除失败锁定，换档重建 worker 再识别 */
+  function ocrRetry() {
+    if (ocrBusy) return;
+    OCR_ERROR = null; ocrErrLock = false; ocrBtn(false);
+    $("ocrResult").style.display = "none"; $("ocrNames").innerHTML = "";
+    runOcr();
+  }
+  /* 识别调用超时保护：worker 卡死/资源被拦时不会一直停在"识别中"，超时后走失败提示 + 重试换档 */
+  function ocrWithTimeout(p, ms, msg) {
+    return new Promise(function (res, rej) {
+      var done = false;
+      var timer = setTimeout(function () { if (done) return; done = true; rej(new Error(msg)); }, ms);
+      Promise.resolve(p).then(function (v) { if (done) return; done = true; clearTimeout(timer); res(v); },
+        function (e) { if (done) return; done = true; clearTimeout(timer); rej(e); });
+    });
+  }
+  function ocrStatusInfo(t) { if (!OCR_ERROR) $("ocrStatus").textContent = t || ""; }
+  function ocrStatus(t) { OCR_STATUS_TEXT = t || ""; ocrStatusInfo(OCR_STATUS_TEXT); }
   function ocrLogger(m) {
+    if (ocrErrLock) return;   /* 失败提示显示期间不被进度文案覆盖；重试/重选截图后解除 */
     if (m.status === "recognizing text") { if (ocrBusy) ocrStatus("识别中 " + Math.round((m.progress || 0) * 100) + "%"); }
+    else if (m.status === "loading tesseract core" && !ocrBusy) { ocrStatus("加载识别内核 " + Math.round((m.progress || 0) * 100) + "%…"); }
     else if (m.status === "loading language traineddata") { if (!ocrBusy) ocrStatus("加载中文模型 " + Math.round((m.progress || 0) * 100) + "%（首次较慢，之后走本机缓存）"); }
     else if (m.status === "initializing api" || m.status === "initializing tesseract") { if (!ocrBusy) ocrStatus("初始化识别引擎…"); }
   }
@@ -1642,47 +1786,127 @@
       function inject(src, isCdn) {
         var s = document.createElement("script");
         s.src = src;
-        s.onload = function () { res(); };
+        s.onload = function () {
+          if (window.Tesseract) return res();
+          if (!isCdn) inject(OCR_JS_CDN, true); else rej(new Error("tesseract.min.js 已加载但未定义 Tesseract"));
+        };
         s.onerror = function () {
           if (!isCdn) inject(OCR_JS_CDN, true);            /* 本地文件缺失 → 回退 CDN */
-          else rej(new Error("识别引擎加载失败，请检查网络后重试"));
+          else rej(new Error("识别引擎脚本加载失败（本地与 CDN 均不可达）"));
         };
         document.head.appendChild(s);
       }
       inject(OCR_LOCAL + "tesseract.min.js", false);
     });
   }
-  /* 同源本地优先（快、可被 SW 缓存、离线可用）；本地缺文件时回退 CDN（与旧版一致） */
-  function ocrMakeWorker() {
-    var local = {
-      langPath: OCR_LOCAL,
-      workerPath: OCR_LOCAL + "worker.min.js",
-      corePath: OCR_LOCAL + "tesseract-core-simd-lstm.wasm.js",
-      logger: ocrLogger
-    };
-    return window.Tesseract.createWorker("chi_sim+eng", 1, local).catch(function () {
-      return window.Tesseract.createWorker("chi_sim+eng", 1, { langPath: OCR_LANG_CDN, logger: ocrLogger });
-    });
+  /* 本机是否支持 WASM SIMD（Safari 16.4 之前 / 部分 webview 不支持）；探测异常一律走非 SIMD 内核 */
+  function ocrSimdSupported() {
+    try {
+      if (!window.WebAssembly || typeof WebAssembly.validate !== "function") return false;
+      var probe = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+      return !!WebAssembly.validate(probe);
+    } catch (e) { return false; }
   }
-  /* 预热：点开「截图识别」或选好截图时就开始加载引擎 + 中文模型，并缓存 worker 供复用 */
+  /* 同源本地优先（快、可被 SW 缓存、离线可用），本地缺文件回退 CDN。
+   * 档位：core（SIMD / 非 SIMD）× 缓存 write→readOnly→none，CDN 档兜底；上次缓存类失败会先试 none。
+   * workerBlobURL:false 直接用同源 worker 脚本（Safari 里 blob worker 可能加载失败）。
+   * 每一档失败先重试一次再换下一档；SIMD core 创建失败（非缓存错误）直接换非 SIMD 内核。 */
+  function ocrMakeWorker() {
+    var simd = ocrSimdSupported();
+    var local = { langPath: OCR_LOCAL, workerPath: OCR_LOCAL + "worker.min.js", workerBlobURL: false, logger: ocrLogger };
+    var cdn = { langPath: OCR_LANG_CDN, logger: ocrLogger };
+    var cores = simd ? ["simd", "nosimd-fb"] : ["nosimd"];
+    /* 重试换档：上次失败档位记为 (core, cache)，从该档的下一档开始（同一缓存下一个内核，同内核下一个 cacheMethod）；
+     * 已是最后一个本地档（或失败在 CDN）→ 从本地首档重来，随后仍会兜底 CDN 档。缓存顺序：默认 write→readOnly→none，上次缓存类失败则 none 优先。 */
+    function buildTiers(skipCore, skipCache) {
+      var pref = OCR_CACHE_METHODS.slice();
+      if (OCR_FAIL_CODE === "cache") pref = ["none", "readOnly", "write"];
+      var all = [];
+      cores.forEach(function (c) {
+        var cp = c === "simd" ? OCR_CORE_SIMD : OCR_CORE_NOSIMD;
+        pref.forEach(function (m) { all.push(Object.assign({}, local, { corePath: cp, cacheMethod: m, _tag: c + "-" + m })); });
+      });
+      OCR_CACHE_METHODS.forEach(function (m) { all.push(Object.assign({}, cdn, { cacheMethod: m, _tag: "cdn-" + m })); });
+      if (!skipCore) return all;
+      var ci = cores.indexOf(skipCore), mi = OCR_CACHE_METHODS.indexOf(skipCache);
+      if (ci < 0 || mi < 0) return all;
+      var startLocal = ci * OCR_CACHE_METHODS.length + mi + 1;
+      if (startLocal >= cores.length * OCR_CACHE_METHODS.length) return all;   /* 最后一本地档 → 从头（含 CDN）重来 */
+      return all.slice(startLocal);
+    }
+    var tiers;
+    /* 从上次失败的下一档开始（引擎准备失败且无失败记录时也从首档开始）；最后一档失败后从头重来 */
+    if (OCR_FAIL_CORE && OCR_FAIL_CACHE) {
+      tiers = buildTiers(OCR_FAIL_CORE, OCR_FAIL_CACHE);
+      if (!tiers.length) tiers = buildTiers("", "");
+    } else {
+      tiers = buildTiers("", "");
+    }
+    /* 档位表与起始下标（按档位标签在完整表中定位） */
+    var full = buildTiers("", "");
+    OCR_TIER_LIST = full.map(function (t) { return t._tag; });
+    OCR_BASE = 0;
+    if (OCR_FAIL_CORE && OCR_FAIL_CACHE && tiers.length) {
+      var nextTag = tiers[0]._tag;
+      for (var fi = 0; fi < OCR_TIER_LIST.length; fi++) { if (OCR_TIER_LIST[fi] === nextTag) { OCR_BASE = fi; break; } }
+    }
+    var idx = 0, attempt = 0, tries = 0, lastErr = null, lastErrTag = "";
+    function next() {
+      var t = tiers[idx]; attempt++; tries++;
+      OCR_ATTEMPTS++;
+      ocrErrLock = false; ocrStatusInfo(tries === 1 ? "加载识别引擎…" : "加载识别引擎（重试 " + (tries - 1) + "）…");
+      var opts = {};
+      for (var k in t) { if (k.charAt(0) !== "_") opts[k] = t[k]; }
+      return Promise.resolve().then(function () {
+        return window.Tesseract.createWorker("chi_sim+eng", 1, opts);
+      }).then(function (w) {
+        OCR_WORKER_TAG = t._tag;
+        return { worker: w, tier: t._tag, cache: t.cacheMethod || "" };
+      }, function (e) {
+        lastErr = e; lastErrTag = t._tag;
+        var code = ocrClassify(ocrErrText(e), t._tag);
+        if (attempt < 2) return next();                              /* 同一档重试一次 */
+        attempt = 0;
+        if (t._tag.indexOf("simd-") === 0 && code !== "cache") {
+          /* simd core 创建失败（非缓存错误）→ 直接换同缓存的非 SIMD 内核档 */
+          for (var i = 0; i < tiers.length; i++) { if (tiers[i]._tag === ("nosimd-fb-" + t.cacheMethod)) { idx = i; return next(); } }
+        }
+        idx++;
+        if (idx >= tiers.length) {
+          /* 记下最终失败档位，下一次重试从它的下一档开始（同档重试过一次后仍失败才换档） */
+          ocrSetFailTier(OCR_BASE + Math.max(0, OCR_ATTEMPTS - 1));
+          var em = new Error(ocrErrText(lastErr)); em.ocrTag = lastErrTag; throw em;
+        }
+        return next();
+      });
+    }
+    return next();
+  }
+  /* 预热：点开「截图识别」或选好截图时就开始加载引擎 + 中文模型，并缓存 worker 供复用；
+   * 准备失败返回 null 并显示真实错误（不会重复触发同一个失败 Promise） */
   function ocrWarm() {
     if (ocrWorkerPromise) return ocrWorkerPromise;
+    OCR_ERROR = null; ocrErrLock = false; ocrBtn(false);
+    OCR_WORKER_TAG = ""; OCR_ATTEMPTS = 0;
     ocrStatus("正在加载识别引擎…");
-    ocrWorkerPromise = loadTesseract().then(function () {
+    var p = loadTesseract().then(function () {
       return ocrMakeWorker();
-    }).then(function (w) {
-      if (!ocrBusy) ocrStatus("");
-      return w;
+    }).then(function (res) {
+      if (!ocrBusy) { OCR_ERROR = null; ocrErrLock = false; ocrBtn(false); ocrStatus(""); ocrStatusInfo(""); }
+      return res.worker;
     }).catch(function (e) {
-      ocrWorkerPromise = null;
-      if (!ocrBusy) ocrStatus("识别引擎准备失败：" + (e && e.message ? e.message : "请检查网络"));
+      OCR_ERROR = null;
+      ocrErrLock = true;
+      /* 失败档位（没走到 worker 阶段就失败时按已尝试档位数推算），ocrShowError 据此记下并下次换下一档 */
+      ocrShowError(e, "引擎准备", e && e.ocrTag ? e.ocrTag : (OCR_TIER_LIST[OCR_BASE + Math.max(0, OCR_ATTEMPTS - 1)] || ""));
       return null;
     });
-    return ocrWorkerPromise;
+    ocrWorkerPromise = p;
+    return p;
   }
   function ocrResetWorker() {
     var p = ocrWorkerPromise; ocrWorkerPromise = null;
-    if (p) p.then(function (w) { if (w && w.terminate) { try { w.terminate(); } catch (e) {} } }).catch(function () {});
+    if (p) p.then(function (w) { if (w && w.terminate) { try { w.terminate(); } catch (e) {} } }, function () {});
   }
   function loadOcrImage(dataUrl) {
     return new Promise(function (res, rej) {
@@ -1857,15 +2081,16 @@
   function runOcr() {
     if (ocrBusy || !ocrImage) return;
     ocrBusy = true; $("ocrRunBtn").disabled = true; $("ocrResult").style.display = "none";
+    OCR_ERROR = null; ocrErrLock = false; ocrBtn(false);
     ocrStatus("准备识别引擎…");
     ocrWarm().then(function (worker) {
-      if (!worker) throw new Error("识别引擎不可用");
+      if (!worker) { var ne = new Error("识别引擎不可用"); ne.ocrShown = true; throw ne; }   /* 准备失败已在 ocrWarm 显示真实错误 */
       ocrStatus("识别中…");
       return loadOcrImage(ocrImage).then(function (img) {
         var dark = isDarkImage(img);
         var avatars = detectAvatarGrid(img);
         var pre = makeOcrCanvas(img, dark);
-        return worker.recognize(pre.canvas.toDataURL("image/png"), {}, { text: true, blocks: true }).then(function (ret) {
+        return ocrWithTimeout(worker.recognize(pre.canvas.toDataURL("image/png"), {}, { text: true, blocks: true }), 45000, "识别超时（45 秒无响应）").then(function (ret) {
           if (avatars.length < 2) {
             return parseOcrNames(ret.data.text).map(function (n) { return { name: n, avatar: null, truncated: false, low: false }; });
           }
@@ -1880,7 +2105,7 @@
             if (mem.conf >= 50) return;
             chain = chain.then(function () {
               ocrStatus("复核昵称 " + (i + 1) + "/" + members.length + "…");
-              return recognizeName(worker, nameCropCanvas(img, mem._a, dark)).then(function (p) {
+              return ocrWithTimeout(recognizeName(worker, nameCropCanvas(img, mem._a, dark)), 20000, "复核昵称超时（20 秒无响应）").then(function (p) {
                 if (p.text && p.conf >= 70) { var cn2 = cleanOcrName(p.text); mem.name = cn2.name; mem.truncated = cn2.truncated; mem.low = false; mem.conf = Math.round(p.conf); }
               });
             });
@@ -1893,7 +2118,12 @@
       ocrStatus(members.length ? ("识别到 " + members.length + " 位成员（头像 + 昵称），请逐项确认后添加。") : "");
     }).catch(function (e) {
       ocrResetWorker();
-      ocrStatus("识别失败：" + (e && e.message ? e.message : "请重试"));
+      if (e && e.ocrShown) return;                       /* 引擎准备阶段失败：ocrStatus 已显示真实错误 + 重试按钮 */
+      /* 识别阶段失败（worker 已建好但 recognize 超时 / 崩溃 / 资源被拦）：显示真实错误并换档（下次重试从下一档开始，同内核先换缓存模式） */
+      OCR_ERROR = null;
+      var msg = ocrErrText(e);
+      ocrShowError(e, "识别", e && e.ocrTag ? e.ocrTag : OCR_WORKER_TAG);
+      ocrErrLock = true;
     }).then(function () { ocrBusy = false; $("ocrRunBtn").disabled = !ocrImage; });
   }
   function addOcrNames() {
@@ -1943,13 +2173,15 @@
     reader.onload = function () {
       ocrImage = reader.result;
       var pv = $("ocrPreview"); pv.src = ocrImage; pv.style.display = "block";
-      $("ocrRunBtn").disabled = false; $("ocrResult").style.display = "none"; ocrStatus("");
+      $("ocrRunBtn").disabled = false; $("ocrResult").style.display = "none";
+      OCR_ERROR = null; ocrErrLock = false; ocrBtn(false); ocrStatus("");
       ocrWarm();
     };
     reader.readAsDataURL(f);
     this.value = "";
   };
   $("ocrRunBtn").onclick = runOcr;
+  if ($("ocrRetryBtn")) $("ocrRetryBtn").onclick = ocrRetry;
   $("ocrAddBtn").onclick = addOcrNames;
   $("toStep2").onclick = function () { goStep(2); };
   $("backTo1").onclick = function () { goStep(1); renderMembers(); };
@@ -2018,12 +2250,6 @@
   /* 启动时恢复本机导入曲（无手动选曲时即为固定默认） */
   idbGet("custom", function (rec) {
     if (rec && rec.blob && !bgmTrackId) { applyCustomFile(rec.blob, rec.name, false); return; }
-    /* 局域网打开且未导入/未选曲：自动用局域网游的默认歌（版权曲只走局域网，不进公开仓库） */
-    if (!rec && !bgmTrackId && /^(127\.0\.0\.1|localhost|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) {
-      fetch("/local/summer-cozy-rock.mp3").then(function (r) { if (!r.ok) throw new Error("local bgm"); return r.blob(); })
-        .then(function (b) { if (b && b.size > 100000) applyCustomFile(b, "夏日漱石（局域网默认）", false); })
-        .catch(function () {});
-    }
   });
   renderMembers();
   goStep(state.pairs ? 3 : state.step);
