@@ -807,10 +807,11 @@
       if (soundOn) a.play().catch(function () {});
     }
     if (!t.file) { renderSynth(currentTheme(), function (u2) { if (u2) go(u2, t.name + " · 节日旋律", t.artist, "box"); }); return; }
+    var mt = t.name === t.title ? t.name : t.name + " · " + t.title;
     var cached = netCache[t.id] && netCache[t.id].url;
-    if (cached) { go(cached, t.name + " · " + t.title, t.artist, "net:" + t.id); return; }
+    if (cached) { go(cached, mt, t.artist, "net:" + t.id); return; }
     loadTrack(t).then(function (url) {
-      if (url) go(url, t.name + " · " + t.title, t.artist, "net:" + t.id);
+      if (url) go(url, mt, t.artist, "net:" + t.id);
       else renderSynth(currentTheme(), function (u2) { if (u2) go(u2, "节日旋律", "心意盲盒", currentTheme()); });
     });
   }
