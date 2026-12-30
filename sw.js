@@ -1,5 +1,5 @@
 /* 心意盲盒 · 离线缓存（Service Worker） */
-var CACHE = 'xinyi-v15';
+var CACHE = 'xinyi-v17';
 var ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,7 @@ var ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  './assets/bgm-carnival.mp3',
+  './assets/bgm-monkeys.mp3',
   './assets/bgm-xmas.mp3'
 ];
 
