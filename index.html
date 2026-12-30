@@ -847,8 +847,10 @@
         var cw = pw / cols, chh = ph / rows;
         state.people.forEach(function (p, i) {
           var col = i % cols, row = Math.floor(i / cols);
-          var cx = px + cw * (col + 0.5), cy = py + chh * row + chh * 0.42;
+          var cx = px + cw * (col + 0.5);
           var r = Math.min(cw, chh) * 0.30;
+          var contentH = r * 2 + 70;
+          var cy = py + chh * row + Math.max(0, (chh - contentH) / 2) + r;
           drawAvatar(ctx, avaMap[p.id] || null, p.name.charAt(0), cx, cy, r, bg[4]);
           ctx.fillStyle = bg[2]; ctx.font = "30px " + POSTER_FONT; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
           ctx.fillText(fitText(ctx, p.name, cw - 16), cx, cy + r + 40);
