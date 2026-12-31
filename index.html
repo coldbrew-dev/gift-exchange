@@ -1689,7 +1689,7 @@
   var ocrImage = null;
   var ocrBusy = false;
   var ocrWorkerPromise = null;   /* 预热/复用的 worker（应用启动时不加载，点「截图识别」才加载） */
-  var OCR_LOCAL = "./assets/ocr/";   /* 同源本地资源（tesseract.min.js / worker.min.js / core / 4.0.0_best 模型） */
+  var OCR_LOCAL = new URL("./assets/ocr/", location.href).href;   /* 同源本地资源绝对化：worker 内 importScripts 相对 worker 脚本目录解析，相对路径会叠层 */
   var OCR_JS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
   var OCR_LANG_CDN = "https://tessdata.projectnaptha.com/4.0.0_best";
   var OCR_CORE_SIMD = OCR_LOCAL + "tesseract-core-simd-lstm.wasm.js";
