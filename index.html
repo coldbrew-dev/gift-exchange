@@ -860,7 +860,7 @@
     if (!soundOn) return null;
     var c = ac(); if (!c) return null;
     if (!sfxGain) { sfxGain = c.createGain(); sfxGain.gain.value = 0.7; sfxGain.connect(c.destination); }
-    if ((bgmKind === "synth" || bgmKind === "file") && (!bgmEl || bgmEl.paused)) startMusic();
+    if ((bgmKind === "synth" || bgmKind === "file") && (!bgmEl || bgmEl.paused) && gachaPhase !== "video") startMusic(); /* 出金视频期间只留原声：sfx 不得拉起 BGM */
     return c;
   }
   /* 本机歌曲当 BGM：同一个 <audio> 元素，锁屏/切后台续播；IndexedDB 持久化=导入一次永久默认 */
