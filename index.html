@@ -1931,18 +1931,50 @@
     for (var i = 0; i < d.length; i += 4) sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
     return sum / (d.length / 4) < 110;
   }
+  /* Chrome 的 canvas ctx.filter 生效（灰度+反色一次到位，识别更稳）；WebKit/Safari 的 ctx.filter 属性可写但画面不变
+     （实测 invert 后仍黑）→ 先探测，不生效时改走下面的像素级灰度/反色。 */
+  var ocrFilterOK = null;
+  function ocrCanFilter() {
+    if (ocrFilterOK !== null) return ocrFilterOK;
+    try {
+      var c = document.createElement("canvas"); c.width = 2; c.height = 2;
+      var g = c.getContext("2d");
+      g.fillStyle = "#000"; g.fillRect(0, 0, 2, 2);
+      g.filter = "invert(1)"; g.fillRect(0, 0, 2, 2);
+      ocrFilterOK = g.getImageData(0, 0, 1, 1).data[0] > 128;
+    } catch (e) { ocrFilterOK = false; }
+    return ocrFilterOK;
+  }
+  /* 像素级灰度 +（暗色截图）反色（WebKit 路径）：反色后 = 黑字白底，Tesseract 最友好 */
+  function ocrGrayPixels(c, invert) {
+    try {
+      var g = c.getContext("2d"), im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+      for (var i = 0; i < d.length; i += 4) {
+        var v = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0;
+        if (invert) v = 255 - v;
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+      g.putImageData(im, 0, 0);
+    } catch (e) {}
+  }
   function makeOcrCanvas(img, invert) {
     var scale = Math.min(3, Math.max(1.5, 1600 / Math.max(img.width, img.height)));
     var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
     var c = document.createElement("canvas"); c.width = w; c.height = h;
     var ctx = c.getContext("2d");
-    try { ctx.filter = "grayscale(1) contrast(1.3)" + (invert ? " invert(1)" : ""); } catch (e) {}
-    ctx.drawImage(img, 0, 0, w, h);
+    if (ocrCanFilter()) {
+      try { ctx.filter = "grayscale(1) contrast(1.3)" + (invert ? " invert(1)" : ""); } catch (e) {}
+      ctx.drawImage(img, 0, 0, w, h);
+      try { ctx.filter = "none"; } catch (e) {}
+    } else {
+      ctx.drawImage(img, 0, 0, w, h);
+      ocrGrayPixels(c, invert);
+    }
     return { canvas: c, scale: scale };
   }
   /* 检测微信头像网格：背景近纯色、头像为近正方形实心色块，位于页面上部 */
   function detectAvatarGrid(img) {
-    var W = 180, H = Math.max(40, Math.round(180 * img.height / img.width));
+    var W = 360, H = Math.max(80, Math.round(360 * img.height / img.width)), unit = W / 180;
     var c = document.createElement("canvas"); c.width = W; c.height = H;
     var ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0, W, H);
     var d = ctx.getImageData(0, 0, W, H).data;
@@ -1980,7 +2012,7 @@
       }
       var bw = maxx - minx + 1, bh = maxy - miny + 1;
       var aspect = bw / bh, fill = count / (bw * bh);
-      if (bw >= 8 && bw <= 45 && bh >= 8 && bh <= 45 && aspect > 0.75 && aspect < 1.35 && fill > 0.55 && maxy < H * 0.5) {
+      if (bw >= 8 * unit && bw <= 45 * unit && bh >= 8 * unit && bh <= 45 * unit && aspect > 0.75 && aspect < 1.35 && fill > 0.55 && maxy < H * 0.5) {
         boxes.push({ x: minx, y: miny, w: bw, h: bh });
       }
     }
@@ -2017,27 +2049,37 @@
     });
     return out;
   }
-  /* 逐头像裁剪昵称区域：只取头像正下方一条（不含下一行头像），适度放大 + 白边 */
-  function nameCropCanvas(img, a, dark) {
-    var nw = a.w * 1.7, nh = a.h * 0.5;
-    var nx = a.x + a.w / 2 - nw / 2, ny = a.y + a.h * 1.05;
+  /* 逐头像裁剪昵称区域：只取头像正下方一条（不含下一行头像），放大 2× + 白底黑字（暗色截图反色成黑字白底）。
+     标准裁剪（wf 1.8 / hf 0.58 / yf 1.01）实测最佳；短英文名 / 长昵称框不全时用宽裁剪（OCR_CROP_WIDE）重试。 */
+  var OCR_CROP_STD = { wf: 1.8, hf: 0.58, yf: 1.01 };
+  var OCR_CROP_WIDE = { wf: 2.1, hf: 0.62, yf: 0.98 };
+  function nameCropCanvas(img, a, dark, v) {
+    var wf = (v && v.wf) || OCR_CROP_STD.wf, hf = (v && v.hf) || OCR_CROP_STD.hf, yf = (v && v.yf) || OCR_CROP_STD.yf;
+    var nw = a.w * wf, nh = a.h * hf;
+    var nx = a.x + a.w / 2 - nw / 2, ny = a.y + a.h * yf;
     var x0 = Math.max(0, nx), y0 = Math.max(0, ny);
     var x1 = Math.min(img.width, nx + nw), y1 = Math.min(img.height, ny + nh);
     var cw = Math.max(8, x1 - x0), ch = Math.max(8, y1 - y0);
-    var k = Math.max(2, Math.min(3, 60 / (a.h * 0.25)));
-    var pad = 12;
-    var W = Math.round(cw * k) + pad * 2, H = Math.round(ch * k) + pad * 2;
-    var c = document.createElement("canvas"); c.width = W; c.height = H;
+    var k = 2, pad = 14;
+    var iw = Math.round(cw * k), ih = Math.round(ch * k);
+    var c = document.createElement("canvas"); c.width = iw + pad * 2; c.height = ih + pad * 2;
     var ctx = c.getContext("2d");
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-    try { ctx.filter = "grayscale(1) contrast(1.3)" + (dark ? " invert(1)" : ""); } catch (e) {}
-    ctx.drawImage(img, x0, y0, cw, ch, pad, pad, Math.round(cw * k), Math.round(ch * k));
-    try { ctx.filter = "none"; } catch (e) {}
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    if (ocrCanFilter()) {
+      try { ctx.filter = "grayscale(1)" + (dark ? " invert(1)" : ""); } catch (e) {}
+      ctx.drawImage(img, x0, y0, cw, ch, pad, pad, iw, ih);
+      try { ctx.filter = "none"; } catch (e) {}
+      return c;
+    }
+    var t = document.createElement("canvas"); t.width = iw; t.height = ih;
+    t.getContext("2d").drawImage(img, x0, y0, cw, ch, 0, 0, iw, ih);
+    ocrGrayPixels(t, dark);   /* WebKit：逐像素灰度 + dark 反色，白底 pad 保持白 */
+    ctx.drawImage(t, pad, pad);
     return c;
   }
-  /* 单块模式（PSM 6）识别一个昵称，返回文本与置信度 */
+  /* 单行模式（PSM 7）识别一个昵称裁剪条，返回文本与置信度 */
   function recognizeName(worker, canvas) {
-    return worker.recognize(canvas.toDataURL("image/png"), { tessedit_pageseg_mode: "6" }, { text: true }).then(function (r) {
+    return worker.recognize(canvas.toDataURL("image/png"), { tessedit_pageseg_mode: "7" }, { text: true }).then(function (r) {
       return { text: (r.data.text || "").trim(), conf: r.data.confidence || 0 };
     });
   }
@@ -2096,28 +2138,34 @@
       return loadOcrImage(ocrImage).then(function (img) {
         var dark = isDarkImage(img);
         var avatars = detectAvatarGrid(img);
-        var pre = makeOcrCanvas(img, dark);
-        return ocrWithTimeout(worker.recognize(pre.canvas.toDataURL("image/png"), {}, { text: true, blocks: true }), 45000, "识别超时（45 秒无响应）").then(function (ret) {
-          if (avatars.length < 2) {
-            return parseOcrNames(ret.data.text).map(function (n) { return { name: n, avatar: null, truncated: false, low: false }; });
-          }
-          var words = collectWords(ret.data);
-          var members = avatars.map(function (a) {
-            var m = matchAvatarName(a, words, pre.scale);
-            var cn = cleanOcrName(m.text);
-            return { name: m.conf < 50 ? "" : cn.name, truncated: m.conf >= 50 && cn.truncated, low: m.conf < 70, avatar: cropAvatar(img, a), conf: Math.round(m.conf), _a: a };
-          });
+        if (avatars.length >= 2) {
+          /* 头像网格：逐个头像裁剪昵称条、单行（PSM 7）单独识别。
+             整图识别的 word bbox 在微信昵称网格上常串行/漏字/错字（如「陈子到健」）；逐头像裁剪实测中文名 8/8 正确。 */
+          var members = new Array(avatars.length);
           var chain = Promise.resolve();
-          members.forEach(function (mem, i) {
-            if (mem.conf >= 50) return;
+          avatars.forEach(function (a, i) {
             chain = chain.then(function () {
-              ocrStatus("复核昵称 " + (i + 1) + "/" + members.length + "…");
-              return ocrWithTimeout(recognizeName(worker, nameCropCanvas(img, mem._a, dark)), 20000, "复核昵称超时（20 秒无响应）").then(function (p) {
-                if (p.text && p.conf >= 70) { var cn2 = cleanOcrName(p.text); mem.name = cn2.name; mem.truncated = cn2.truncated; mem.low = false; mem.conf = Math.round(p.conf); }
+              ocrStatus("识别昵称 " + (i + 1) + "/" + avatars.length + "…");
+              return ocrWithTimeout(recognizeName(worker, nameCropCanvas(img, a, dark, OCR_CROP_STD)), 20000, "识别昵称超时（20 秒无响应）").then(function (p) {
+                var cn = cleanOcrName(p.text || ""), conf = p.conf || 0;
+                if (conf >= 70 && cn.name) { members[i] = { name: cn.name, truncated: cn.truncated, low: false, avatar: cropAvatar(img, a), conf: Math.round(conf) }; return; }
+                /* 标准裁剪置信不足：换宽裁剪再试一次（短英文名 / 长昵称框不全），取更可信的一版 */
+                return ocrWithTimeout(recognizeName(worker, nameCropCanvas(img, a, dark, OCR_CROP_WIDE)), 20000, "识别昵称超时（20 秒无响应）").then(function (p2) {
+                  var cn2 = cleanOcrName(p2.text || ""), c2 = p2.conf || 0;
+                  var wide = (c2 > conf + 8) || (!cn.name && c2 >= 50);
+                  var bcn = wide ? cn2 : cn, bc = wide ? c2 : conf;
+                  members[i] = { name: bc >= 50 ? bcn.name : "", truncated: bc >= 50 && bcn.truncated, low: bc < 70, avatar: cropAvatar(img, a), conf: Math.round(bc) };
+                });
               });
             });
           });
-          return chain.then(function () { members.forEach(function (m) { delete m._a; }); return members; });
+          return chain.then(function () { return members; });
+        }
+        /* 没检测到头像网格：回退整图识别 + 文本按行拆名 */
+        ocrStatus("识别中…");
+        var pre = makeOcrCanvas(img, dark);
+        return ocrWithTimeout(worker.recognize(pre.canvas.toDataURL("image/png"), {}, { text: true, blocks: true }), 45000, "识别超时（45 秒无响应）").then(function (ret) {
+          return parseOcrNames(ret.data.text).map(function (n) { return { name: n, avatar: null, truncated: false, low: false }; });
         });
       });
     }).then(function (members) {
