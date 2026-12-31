@@ -804,7 +804,7 @@
       synthUrl = url; synthTheme = tag; bgmKind = "synth";
       var a = bgm(); a.src = url; a.volume = 0.6;
       mediaSession(title, artist);
-      if (soundOn) a.play().catch(function () {});
+      if (soundOn && gachaPhase !== "video") a.play().catch(function () {}); /* 出金视频期间只留原声 */
     }
     if (!t.file) { renderSynth(currentTheme(), function (u2) { if (u2) go(u2, t.name + " · 节日旋律", t.artist, "box"); }); return; }
     var mt = t.name === t.title ? t.name : t.name + " · " + t.title;
@@ -900,7 +900,7 @@
     $("bgmPickBtn").textContent = "🎵 换歌";
     var h = $("bgmHint"); h.style.display = "block";
     h.textContent = "🎵 " + name + "（本机固定默认）";
-    if (autoplay && soundOn) a.play().catch(function () { toast("点一下 🔊 播放"); });
+    if (autoplay && soundOn && gachaPhase !== "video") a.play().catch(function () { toast("点一下 🔊 播放"); }); /* 视频期间导入/恢复不抢原声 */
   }
   function pickBgmFile(f) {
     if (!f) return;
@@ -1278,9 +1278,9 @@
     if (on) {
       gachaBgmWas = !!(bgmEl && !bgmEl.paused);
       if (gachaBgmWas) { try { bgmEl.pause(); } catch (e) {} }
-    } else if (gachaBgmWas) {
+    } else {
       gachaBgmWas = false;
-      if (soundOn) startMusic();
+      if (soundOn && bgmEl && bgmEl.paused) startMusic(); /* 视频期间被压下的 BGM（含异步恢复）揭晓后补播 */
     }
   }
 
